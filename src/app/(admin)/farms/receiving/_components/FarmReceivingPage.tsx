@@ -172,7 +172,9 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     setInventoryId(String(line.target_inventory_id || ""));
     setInvoiceLines(lines.map((invoiceLine) => {
       const item = itemsResponse?.data.find((inventoryItem) => inventoryItem.id === invoiceLine.item_id);
-      return { category: invoiceLine.category, item_id: invoiceLine.item_id, purchase_uom_id: invoiceLine.purchase_uom_id, stock_uom_id: invoiceLine.stock_uom_id, conversion_factor: Number(invoiceLine.conversion_factor || 1), quantity: Number(invoiceLine.quantity), unit_price: Number(invoiceLine.unit_price), discount_type: invoiceLine.discount_type || "none", discount_value: Number(invoiceLine.discount_value || 0), tax_rate: Number(invoiceLine.tax_rate || 0), foc_type: invoiceLine.foc_type || "quantity", foc_value: Number(invoiceLine.foc_value || 0), target_inventory_id: Number(invoiceLine.target_inventory_id || 0), target_farm_information_id: Number(invoiceLine.target_farm_information_id || 0), item_name: item?.name || `Item ${invoiceLine.item_id}`, item_code: item?.code || String(invoiceLine.item_id) };
+      const stockUomId = Number(invoiceLine.stock_uom_id || item?.stock_uom_id || Number(item?.purchase_uom_id) || countUomId || 0);
+      const purchaseUomId = Number(invoiceLine.purchase_uom_id || item?.purchase_uom_id || stockUomId || 0);
+      return { category: invoiceLine.category, item_id: invoiceLine.item_id, purchase_uom_id: purchaseUomId, stock_uom_id: stockUomId, conversion_factor: Number(invoiceLine.conversion_factor || 1), quantity: Number(invoiceLine.quantity), unit_price: Number(invoiceLine.unit_price), discount_type: invoiceLine.discount_type || "none", discount_value: Number(invoiceLine.discount_value || 0), tax_rate: Number(invoiceLine.tax_rate || 0), foc_type: invoiceLine.foc_type || "quantity", foc_value: Number(invoiceLine.foc_value || 0), target_inventory_id: Number(invoiceLine.target_inventory_id || 0), target_farm_information_id: Number(invoiceLine.target_farm_information_id || 0), item_name: item?.name || `Item ${invoiceLine.item_id}`, item_code: item?.code || String(invoiceLine.item_id) };
     }));
     if (line.category === "animal") {
       const inventoryItem = itemsResponse?.data.find((item) => item.id === line.item_id);
@@ -181,7 +183,7 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     } else {
       setMode("batch");
     }
-  }, [editingInvoiceQuery.data?.data, itemsResponse?.data, animalMasters?.data]);
+  }, [editingInvoiceQuery.data?.data, itemsResponse?.data, animalMasters?.data, countUomId]);
   useEffect(() => {
     const receipt = editingReceiptQuery.data?.data;
     if (!receipt) return;

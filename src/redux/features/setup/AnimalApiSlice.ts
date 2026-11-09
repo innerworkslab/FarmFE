@@ -58,7 +58,7 @@ export interface AnimalPayload {
   photo?: File;
 }
 
-const toAnimalFormData = ({ photo, ...payload }: AnimalPayload) => {
+const toAnimalFormData = ({ photo, ...payload }: Partial<AnimalPayload>) => {
   const formData = new FormData();
   Object.entries(payload).forEach(([key, value]) => {
     if (value !== undefined && value !== null) formData.append(key, String(value));
