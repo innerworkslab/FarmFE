@@ -210,7 +210,7 @@ export default function RolesPage() {
     const extraKeys = apiKeys.filter((k) => !knownKeys.has(k));
     if (extraKeys.length > 0) {
       groupedMap.set(
-        "Other API Permissions",
+        "Other Permissions",
         extraKeys.map((k) => ({ key: k, label: formatPermissionLabel(k) }))
       );
     }

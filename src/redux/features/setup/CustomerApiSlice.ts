@@ -14,6 +14,8 @@ export interface Customer {
   opening_balance_date?: string;
   delivery_address?: string | null;
   credit_limit?: string | number;
+  total_credit?: string | number;
+  available_credit?: string | number;
   preferred_branch_id?: number | null;
   status: "active" | "inactive" | string;
   version?: number;
@@ -57,8 +59,50 @@ export interface CustomerReceivablesResponse {
       business_date: string;
       reference: string | null;
     }[];
+    settlements?: CustomerReceivableSettlement[];
     outstanding_balance: string | number;
+    balances?: {
+      currency_code: string | null;
+      opening_balance: string | number;
+      invoice_amount: string | number;
+      paid_amount: string | number;
+      outstanding_amount: string | number;
+    }[];
   };
+}
+
+export interface CustomerReceivableInvoice {
+  id: number;
+  sale_id: number;
+  invoice_number: string;
+  customer_id: number;
+  branch_id: number;
+  branch?: { id: number; code: string; name: string } | null;
+  invoice_date: string;
+  status: string;
+  currency_code: string;
+  total_amount: string | number;
+  paid_amount: string | number;
+  outstanding_amount: string | number;
+}
+
+export interface CustomerReceivableInvoiceListResponse {
+  data: CustomerReceivableInvoice[];
+  links?: Record<string, unknown>;
+  meta?: CustomerListResponse["meta"];
+}
+
+export interface CustomerReceivableSettlement {
+  id: number;
+  branch_id: number;
+  cashbook_id: number;
+  cashbook_transaction_id: number | null;
+  currency_code: string;
+  amount: string | number;
+  business_date: string;
+  state: "confirmed" | "reversed" | string;
+  reversal_reason: string | null;
+  allocations: { target_type: string; target_id: number | null; amount: string | number }[];
 }
 
 export interface CreateCustomerPayload {
@@ -116,6 +160,33 @@ export const customerApiSlice = farmApi.injectEndpoints({
     getCustomerReceivables: builder.query<CustomerReceivablesResponse, number>({
       query: (id) => `setup/customers/${id}/receivables`,
       providesTags: ["customers", "sales", "financialFinal"],
+    }),
+    getCustomerReceivableInvoices: builder.query<CustomerReceivableInvoiceListResponse, { id: number; search?: string; per_page?: number }>({
+      query: ({ id, ...params }) => {
+        const query = new URLSearchParams();
+        if (params.search) query.set("search", params.search);
+        if (params.per_page) query.set("per_page", String(params.per_page));
+        return `setup/customers/${id}/receivables/open-invoices${query.size ? `?${query.toString()}` : ""}`;
+      },
+      providesTags: ["customers", "sales"],
+    }),
+    settleCustomerReceivableInvoice: builder.mutation<
+      { data: CustomerReceivableSettlement },
+      { id: number; body: { cashbook_id: number; cash_category_id: number; amount: number; idempotency_key: string } }
+    >({
+      query: ({ id, body }) => ({ url: `setup/customers/${id}/receivables/settlements`, method: "POST", body }),
+      invalidatesTags: ["customers", "sales", "cashbooks", "cashbookTransactions", "cashbookLedger", "cashbookReports"],
+    }),
+    reverseCustomerReceivableSettlement: builder.mutation<
+      { data: unknown },
+      { id: number; settlementId: number; reason: string }
+    >({
+      query: ({ id, settlementId, reason }) => ({
+        url: `setup/customers/${id}/receivables/settlements/${settlementId}/reverse`,
+        method: "POST",
+        body: { reason },
+      }),
+      invalidatesTags: ["customers", "sales", "cashbooks", "cashbookTransactions", "cashbookLedger", "cashbookReports"],
     }),
     createCustomerReceivableAdjustment: builder.mutation<
       { data: LedgerAdjustmentEntry },
@@ -194,6 +265,9 @@ export const {
   useGetMyanmarDivisionsQuery,
   useGetMyanmarTownshipsQuery,
   useGetCustomerReceivablesQuery,
+  useGetCustomerReceivableInvoicesQuery,
+  useSettleCustomerReceivableInvoiceMutation,
+  useReverseCustomerReceivableSettlementMutation,
   useCreateCustomerReceivableAdjustmentMutation,
   useGetCustomersQuery,
   useGetCustomerQuery,

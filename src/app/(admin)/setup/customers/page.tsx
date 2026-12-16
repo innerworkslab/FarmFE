@@ -21,11 +21,9 @@ import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
 import Loading from "@/components/common/Loading";
-import LedgerAdjustmentModal from "@/components/financial/LedgerAdjustmentModal";
-import CustomerReceivablesModal from "@/components/financial/CustomerReceivablesModal";
 import { useGetBranchesQuery } from "@/redux/features/setup/BranchApiSlice";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, ShoppingCart, SlidersHorizontal, BookOpen } from "lucide-react";
+import { Plus, Pencil, Trash2, ShoppingCart } from "lucide-react";
 
 type CustomerForm = Omit<CustomerPayload, "opening_balance" | "credit_limit"> & {
   opening_balance: string | number;
@@ -33,8 +31,6 @@ type CustomerForm = Omit<CustomerPayload, "opening_balance" | "credit_limit"> & 
 };
 
 export default function CustomersPage() {
-  const [receivablesCustomer, setReceivablesCustomer] = useState<Customer | null>(null);
-  const [adjustmentCustomer, setAdjustmentCustomer] = useState<Customer | null>(null);
   const [search, setSearch] = useState("");
   const { data, isLoading, refetch } = useGetCustomersQuery({ search: search || undefined });
 
@@ -233,8 +229,6 @@ export default function CustomersPage() {
                     </TableCell>
                     <TableCell className="px-5 py-3.5 text-sm">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-[300px]">
-                        <TableActionButton label="View AR" tone="green" title="View receivable balance and ledger" onClick={() => setReceivablesCustomer(item)} icon={<BookOpen size={14} />} />
-                        <TableActionButton label="Adjust AR" tone="blue" title="Post a receivable balance adjustment" onClick={() => setAdjustmentCustomer(item)} icon={<SlidersHorizontal size={14} />} />
                         <TableActionButton label="Edit" tone="neutral" onClick={() => handleOpenEdit(item)} icon={<Pencil size={14} />} />
                         <Switch
                           checked={item.status === "active"}
@@ -251,20 +245,7 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {receivablesCustomer && (
-        <CustomerReceivablesModal
-          customer={receivablesCustomer}
-          onClose={() => setReceivablesCustomer(null)}
-          onAdjust={() => {
-            setAdjustmentCustomer(receivablesCustomer);
-            setReceivablesCustomer(null);
-          }}
-        />
-      )}
       {/* Create / Edit Modal */}
-      {adjustmentCustomer && (
-        <LedgerAdjustmentModal kind="customer" party={adjustmentCustomer} onClose={() => setAdjustmentCustomer(null)} />
-      )}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} className="max-w-[550px] m-4">
         <div className="p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
@@ -320,15 +301,11 @@ export default function CustomersPage() {
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   State / Region
                 </label>
-                <select className="h-11 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800" value={form.state_region || ""} onChange={(e) => setForm({ ...form, state_region: e.target.value, township: "" })}>
-                  <option value="">Select State / Region</option>
-                  {form.state_region && !divisions.some((division) => division.name === form.state_region) && <option value={form.state_region}>{form.state_region}</option>}
-                  {divisions.map((division) => <option key={division.id} value={division.name}>{division.name}</option>)}
-                </select>
+                <SearchableSelect value={form.state_region || ""} disabled={divisionsLoading || !!divisionsError} onChange={(value) => setForm({ ...form, state_region: value, township: "" })} options={[...(form.state_region && !divisions.some((division) => division.name === form.state_region) ? [{ value: form.state_region, label: form.state_region }] : []), ...divisions.map((division) => ({ value: division.name, label: division.name }))]} placeholder={divisionsLoading ? "Loading states and regions…" : "Select State / Region"} searchPlaceholder="Search states or regions" allowEmpty emptyLabel="Select State / Region" />
                 {divisionsLoading && <p className="mt-1 text-xs text-gray-500">Loading states and regions…</p>}
                 {divisionsError && <p role="alert" className="mt-1 text-xs text-red-600">Could not load states and regions. <button type="button" className="underline" onClick={() => void refetchDivisions()}>Retry</button></p>}
               </div>
-              <div><label className="block text-xs mb-1">Township</label><SearchableSelect value={form.township || ""} disabled={!selectedDivision || townshipsLoading || !!townshipsError} onChange={(value) => setForm({ ...form, township: value })} options={[...(form.township && !townships.some((township) => township.name === form.township) ? [{ value: form.township, label: form.township }] : []), ...townships.map((township) => ({ value: township.name, label: township.name }))]} placeholder={!selectedDivision ? "Select State / Region first" : townshipsLoading ? "Loading townships…" : "Select township"} />{townshipsError && <p role="alert" className="mt-1 text-xs text-red-600">Could not load townships. <button type="button" className="underline" onClick={() => void refetchTownships()}>Retry</button></p>}</div>
+              <div><label className="mb-1 block text-xs">Township</label><SearchableSelect value={form.township || ""} disabled={!selectedDivision || townshipsLoading || !!townshipsError} onChange={(value) => setForm({ ...form, township: value })} options={[...(form.township && !townships.some((township) => township.name === form.township) ? [{ value: form.township, label: form.township }] : []), ...townships.map((township) => ({ value: township.name, label: township.name }))]} placeholder={!selectedDivision ? "Select State / Region first" : townshipsLoading ? "Loading townships…" : "Select township"} searchPlaceholder="Search townships" />{townshipsError && <p role="alert" className="mt-1 text-xs text-red-600">Could not load townships. <button type="button" className="underline" onClick={() => void refetchTownships()}>Retry</button></p>}</div>
               <div><label className="block text-xs mb-1">Preferred Branch</label><select className="h-11 w-full rounded-lg border px-4 py-2.5" value={form.preferred_branch_id || ""} onChange={(event) => setForm({ ...form, preferred_branch_id: Number(event.target.value) || null })}><option value="">Select branch</option>{branchesData?.data.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>
             </div>
 

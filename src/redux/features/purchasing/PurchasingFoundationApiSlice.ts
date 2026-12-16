@@ -85,6 +85,7 @@ export interface PurchaseReceiptLinePayload {
   accepted_quantity: number;
   accepted_foc_quantity?: number;
   rejected_quantity?: number;
+  rejection_reason?: string | null;
   target_inventory_id?: number;
   target_farm_information_id?: number;
   target_location?: string;

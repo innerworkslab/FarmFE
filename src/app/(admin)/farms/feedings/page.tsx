@@ -923,7 +923,7 @@ function FeedingDetail({
       <div className="p-6 sm:p-8">
         <div className="mb-5 pr-12">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white">Feeding Details</h2>
-          <p className="mt-1 text-sm text-gray-500">Read-only Farm Feeding API response.</p>
+          <p className="mt-1 text-sm text-gray-500">Read-only farm feeding response.</p>
         </div>
         {loading ? (
           <Loading />

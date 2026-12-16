@@ -312,7 +312,7 @@ export default function FarmsPage() {
           </Button>
         </div>
       </div>
-      {isError && <ErrorPanel text="Unable to load the Farm Navigation API." />}
+      {isError && <ErrorPanel text="Unable to load farm navigation." />}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/[0.05]">
           <div>

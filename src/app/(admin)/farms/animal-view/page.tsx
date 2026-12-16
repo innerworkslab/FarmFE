@@ -135,7 +135,7 @@ export default function FarmAnimalViewPage() {
         (await getAnimal({ farmId: activeFarmId, animalBalanceId: animal.id }).unwrap()).data
       );
     } catch {
-      toast.error("Unable to load the animal detail from the Farm Animal View API.");
+      toast.error("Unable to load the animal details.");
     }
   };
 
@@ -152,7 +152,7 @@ export default function FarmAnimalViewPage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-[#64748B] dark:text-gray-400">
-            Farm, batch, and individual animal balances from the Postman view API.
+            Browse farm, batch, and individual animal balances.
           </p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm dark:border-white/[0.05] dark:bg-white/[0.03]">
@@ -243,8 +243,7 @@ export default function FarmAnimalViewPage() {
 
       {(summaryError || animalsError) && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
-          Unable to load the Farm Animal View API. Check the Farm ID, login permission, and API base
-          URL.
+          Unable to load farm animal data. Check the selected farm and your access permissions.
         </div>
       )}
 

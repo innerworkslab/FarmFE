@@ -61,9 +61,6 @@ const AppSidebar: React.FC = () => {
   const currentTab = searchParams.get("tab");
   const [inventoryOpen, setInventoryOpen] = useState(pathname.startsWith("/inventory"));
   const [purchasingOpen, setPurchasingOpen] = useState(pathname.startsWith("/purchasing"));
-  const [farmAnimalViewOpen, setFarmAnimalViewOpen] = useState(
-    pathname.startsWith("/farms/animal-view")
-  );
   const [farmFeedingOpen, setFarmFeedingOpen] = useState(pathname.startsWith("/farms/feedings"));
   const [farmNavigationOpen, setFarmNavigationOpen] = useState(pathname === "/farms" || pathname.startsWith("/farms/management") || pathname.startsWith("/farms/operations") || pathname.startsWith("/farms/receiving"));
   const [cashbooksOpen, setCashbooksOpen] = useState(
@@ -89,7 +86,6 @@ const AppSidebar: React.FC = () => {
   useEffect(() => {
     if (pathname.startsWith("/inventory")) setInventoryOpen(true);
     if (pathname.startsWith("/purchasing")) setPurchasingOpen(true);
-    if (pathname.startsWith("/farms/animal-view")) setFarmAnimalViewOpen(true);
     if (pathname.startsWith("/farms/feedings")) setFarmFeedingOpen(true);
     if (pathname === "/farms" || pathname.startsWith("/farms/management") || pathname.startsWith("/farms/operations") || pathname.startsWith("/farms/receiving")) setFarmNavigationOpen(true);
     if (pathname.startsWith("/financial/cashbooks") || pathname.startsWith("/financial/transactions")) setCashbooksOpen(true);
@@ -126,7 +122,7 @@ const AppSidebar: React.FC = () => {
   const foundationGroups: NavGroup[] = useMemo(
     () => [
       {
-        name: "Inventory Foundation API",
+        name: "Inventory Foundation",
         icon: <ClipboardCheck size={20} />,
         children: [
           { name: "Items", path: "/inventory/items", icon: <Database size={14} /> },
@@ -145,7 +141,7 @@ const AppSidebar: React.FC = () => {
         ],
       },
       {
-        name: "Purchasing Foundation API",
+        name: "Purchasing Foundation",
         icon: <ReceiptText size={20} />,
         children: [
           {
@@ -163,15 +159,10 @@ const AppSidebar: React.FC = () => {
             path: "/purchasing?tab=balances",
             icon: <Database size={14} />,
           },
-          {
-            name: "Purchase Ledger",
-            path: "/purchasing?tab=ledger",
-            icon: <ScrollText size={14} />,
-          },
         ],
       },
       {
-        name: "Farm Navigation API",
+        name: "Farm Navigation",
         icon: <MapPin size={20} />,
         children: [
           { name: "Farms", path: "/farms", icon: <Home size={14} /> },
@@ -182,28 +173,7 @@ const AppSidebar: React.FC = () => {
         ],
       },
       {
-        name: "Farm Animal View API",
-        icon: <PawPrint size={20} />,
-        children: [
-          {
-            name: "All Animals",
-            path: "/farms/animal-view?view=all",
-            icon: <PawPrint size={14} />,
-          },
-          {
-            name: "Batch Animals",
-            path: "/farms/animal-view?view=batch",
-            icon: <Warehouse size={14} />,
-          },
-          {
-            name: "Individual Animals",
-            path: "/farms/animal-view?view=individual",
-            icon: <UserCheck size={14} />,
-          },
-        ],
-      },
-      {
-        name: "Farm Feeding API",
+        name: "Farm Feeding",
         icon: <Wheat size={20} />,
         children: [{ name: "Farm Feedings", path: "/farms/feedings", icon: <Wheat size={14} /> }],
       },
@@ -226,7 +196,7 @@ const AppSidebar: React.FC = () => {
         children: [],
       },
       {
-        name: "Financial Cashbook API",
+        name: "Financial Cashbook",
         icon: <Wallet size={20} />,
         children: [
           { name: "Branch Policy", path: "/financial/policy", icon: <ShieldCheck size={14} /> },
@@ -278,7 +248,7 @@ const AppSidebar: React.FC = () => {
   const navigationGroups: NavGroup[] = useMemo(
     () => [
       {
-        name: "Setup Core Foundation API",
+        name: "Setup Core Foundation",
         icon: <Settings size={20} />,
         children: [
           { name: "Branches", path: "/setup/branches", icon: <GitBranch size={14} /> },
@@ -288,10 +258,11 @@ const AppSidebar: React.FC = () => {
         ],
       },
       {
-        name: "Setup Business Masters API",
+        name: "Setup Business Masters",
         icon: <Database size={20} />,
         children: [
           { name: "Customers", path: "/setup/customers", icon: <ShoppingCart size={14} /> },
+          { name: "Customer AR", path: "/setup/customer-ar", icon: <BookOpen size={14} /> },
           { name: "Staff", path: "/setup/staff", icon: <Users size={14} /> },
           { name: "Suppliers", path: "/setup/suppliers", icon: <Truck size={14} /> },
           { name: "Supplier AP", path: "/setup/supplier-ap", icon: <BookOpen size={14} /> },
@@ -439,31 +410,27 @@ const AppSidebar: React.FC = () => {
                 ? pathname === "/farms"
                 : pathname.startsWith(groupBasePath));
             const isOpen =
-              group.name === "Inventory Foundation API"
+              group.name === "Inventory Foundation"
                 ? inventoryOpen
-                : group.name === "Purchasing Foundation API"
+                : group.name === "Purchasing Foundation"
                   ? purchasingOpen
-                  : group.name === "Farm Navigation API"
+                  : group.name === "Farm Navigation"
                     ? farmNavigationOpen
-                    : group.name === "Farm Animal View API"
-                      ? farmAnimalViewOpen
-                      : group.name === "Cashbooks"
+                    : group.name === "Cashbooks"
                         ? cashbooksOpen
-                        : group.name === "Financial Cashbook API"
+                        : group.name === "Financial Cashbook"
                           ? financialOpen
                         : farmFeedingOpen;
             const setOpen =
-              group.name === "Inventory Foundation API"
+              group.name === "Inventory Foundation"
                 ? setInventoryOpen
-                : group.name === "Purchasing Foundation API"
+                : group.name === "Purchasing Foundation"
                   ? setPurchasingOpen
-                  : group.name === "Farm Navigation API"
+                  : group.name === "Farm Navigation"
                     ? setFarmNavigationOpen
-                    : group.name === "Farm Animal View API"
-                      ? setFarmAnimalViewOpen
-                      : group.name === "Cashbooks"
+                  : group.name === "Cashbooks"
                         ? setCashbooksOpen
-                        : group.name === "Financial Cashbook API"
+                        : group.name === "Financial Cashbook"
                           ? setFinancialOpen
                         : setFarmFeedingOpen;
 
@@ -550,9 +517,9 @@ const AppSidebar: React.FC = () => {
           {navigationGroups.map((group) => {
             const groupActive = group.children.some((child) => pathname.startsWith(child.path));
             const isOpen =
-              group.name === "Setup Core Foundation API" ? coreSetupOpen : businessMastersOpen;
+              group.name === "Setup Core Foundation" ? coreSetupOpen : businessMastersOpen;
             const setOpen =
-              group.name === "Setup Core Foundation API"
+              group.name === "Setup Core Foundation"
                 ? setCoreSetupOpen
                 : setBusinessMastersOpen;
 

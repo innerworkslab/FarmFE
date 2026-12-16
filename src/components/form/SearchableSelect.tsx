@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 
 type Option = { value: string; label: string };
@@ -16,6 +17,7 @@ type SearchableSelectProps = {
   allowEmpty?: boolean;
   emptyLabel?: string;
   className?: string;
+  portalMenu?: boolean;
   "aria-label"?: string;
 };
 
@@ -30,19 +32,57 @@ export default function SearchableSelect({
   allowEmpty = false,
   emptyLabel = "None",
   className = "",
+  portalMenu = false,
   "aria-label": ariaLabel,
 }: SearchableSelectProps) {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const listboxId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>();
   const selected = options.find((option) => option.value === value);
   const filteredOptions = useMemo(
     () => options.filter((option) => option.label.toLowerCase().includes(search.trim().toLowerCase())),
     [options, search]
   );
+  useEffect(() => {
+    if (!open || !portalMenu) return;
+    const positionMenu = () => {
+      const rect = rootRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const below = window.innerHeight - rect.bottom - 8;
+      const above = rect.top - 8;
+      const openAbove = below < 180 && above > below;
+      const maxHeight = Math.max(80, Math.min(224, openAbove ? above : below));
+      setMenuStyle({
+        position: "fixed",
+        left: rect.left,
+        width: rect.width,
+        top: openAbove ? Math.max(8, rect.top - maxHeight - 4) : rect.bottom + 4,
+        maxHeight,
+        zIndex: 100000,
+      });
+    };
+    positionMenu();
+    window.addEventListener("resize", positionMenu);
+    window.addEventListener("scroll", positionMenu, true);
+    return () => {
+      window.removeEventListener("resize", positionMenu);
+      window.removeEventListener("scroll", positionMenu, true);
+    };
+  }, [open, portalMenu]);
+  const menuContent = open && !disabled ? (
+    <div id={listboxId} role="listbox" style={portalMenu ? menuStyle || { position: "fixed", visibility: "hidden" } : undefined} className={`${portalMenu ? "" : "absolute z-30 mt-1 w-full"} max-h-56 overflow-y-auto rounded-lg border border-green-200 bg-green-50 py-1 shadow-xl dark:border-green-900 dark:bg-green-950/20`}>
+      {allowEmpty && <button type="button" role="option" aria-selected={!value} className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-green-200 dark:text-gray-200 dark:hover:bg-green-900/40" onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(""); setSearch(""); setOpen(false); }}>{emptyLabel}</button>}
+      {filteredOptions.map((option) => (
+        <button key={option.value} type="button" role="option" aria-selected={value === option.value} className={`block w-full px-4 py-2 text-left text-sm hover:bg-green-200 dark:hover:bg-green-900/40 ${value === option.value ? "bg-green-200 text-green-900 dark:bg-green-900/60 dark:text-green-200" : "text-gray-800 dark:text-gray-100"}`} onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(option.value); setSearch(""); setOpen(false); }}>{option.label}</button>
+      ))}
+      {filteredOptions.length === 0 && !allowEmpty && <p className="px-4 py-2 text-sm text-gray-500">No results found.</p>}
+    </div>
+  ) : null;
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <div className="relative">
         <input
           type="text"
@@ -69,15 +109,7 @@ export default function SearchableSelect({
         />
         <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
       </div>
-      {open && !disabled && (
-        <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-green-200 bg-green-50 py-1 shadow-xl dark:border-green-900 dark:bg-green-950/20">
-          {allowEmpty && <button type="button" role="option" aria-selected={!value} className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-green-200 dark:text-gray-200 dark:hover:bg-green-900/40" onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(""); setSearch(""); setOpen(false); }}>{emptyLabel}</button>}
-          {filteredOptions.map((option) => (
-            <button key={option.value} type="button" role="option" aria-selected={value === option.value} className={`block w-full px-4 py-2 text-left text-sm hover:bg-green-200 dark:hover:bg-green-900/40 ${value === option.value ? "bg-green-200 text-green-900 dark:bg-green-900/60 dark:text-green-200" : "text-gray-800 dark:text-gray-100"}`} onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(option.value); setSearch(""); setOpen(false); }}>{option.label}</button>
-          ))}
-          {filteredOptions.length === 0 && !allowEmpty && <p className="px-4 py-2 text-sm text-gray-500">No results found.</p>}
-        </div>
-      )}
+      {menuContent && (portalMenu && typeof document !== "undefined" ? createPortal(menuContent, document.body) : menuContent)}
     </div>
   );
 }

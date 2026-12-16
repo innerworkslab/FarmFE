@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 interface Option {
   value: string;
@@ -25,10 +25,24 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
   onChange,
   disabled = false,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [selectedOptions, setSelectedOptions] = useState<string[]>(
     selectedValues ?? defaultSelected
   );
   const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const closeWhenAnotherSelectOpens = (event: Event) => {
+      if (event.target instanceof Node && !containerRef.current?.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", closeWhenAnotherSelectOpens, true);
+    return () => document.removeEventListener("pointerdown", closeWhenAnotherSelectOpens, true);
+  }, [isOpen]);
 
   useEffect(() => {
     if (selectedValues) {
@@ -61,17 +75,17 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
   );
 
   return (
-    <div className="w-full">
+    <div ref={containerRef} className="w-full">
       <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
         {label}
         {required && <span className="text-red-500 dark:text-red-400"> *</span>}
       </label>
 
-      <div className="relative z-20 inline-block w-full">
+      <div className={`relative ${isOpen ? "z-30" : "z-0"} inline-block w-full`}>
         <div className="relative flex flex-col items-center">
           <div onClick={toggleDropdown} className="w-full">
-            <div className="mb-2 flex min-h-[44px] rounded-lg border border-gray-300 py-1.5 pl-3 pr-3 shadow-theme-xs outline-hidden transition focus:border-brand-300 focus:shadow-focus-ring dark:border-gray-700 dark:bg-gray-900 dark:focus:border-brand-300">
-              <div className="flex flex-wrap flex-auto gap-2 gap-y-2">
+            <div className="mb-2 flex min-h-[44px] items-center rounded-lg border border-gray-300 py-1.5 pl-3 pr-3 shadow-theme-xs outline-hidden transition focus:border-brand-300 focus:shadow-focus-ring dark:border-gray-700 dark:bg-gray-900 dark:focus:border-brand-300">
+              <div className="flex min-w-0 flex-1 flex-wrap gap-2 gap-y-2">
                 {selectedValuesText.length > 0 ? (
                   selectedValuesText.map((text, index) => (
                     <div
@@ -114,7 +128,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                   />
                 )}
               </div>
-              <div className="flex items-center py-1 pl-1 pr-1 w-7">
+              <div className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center py-1 pl-1 pr-1">
                 <button
                   type="button"
                   onClick={(event) => {
@@ -146,20 +160,22 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
 
           {isOpen && (
             <div
-              className="absolute left-0 z-40 w-full overflow-y-auto bg-white rounded-lg shadow-sm top-full max-h-select dark:bg-gray-900"
+              className="absolute left-0 top-full z-0 max-h-56 w-full overflow-y-auto rounded-lg border border-green-200 bg-green-50 py-1 shadow-xl dark:border-green-900 dark:bg-green-950/20"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex flex-col">
                 {options.map((option, index) => (
                   <div key={index}>
                     <div
-                      className={`hover:bg-primary/5 w-full cursor-pointer rounded-t border-b border-gray-200 dark:border-gray-800`}
+                      className={`w-full cursor-pointer border-b border-green-100 last:border-b-0 dark:border-green-900/60 ${
+                        selectedOptions.includes(option.value)
+                          ? "bg-green-100 hover:bg-green-200 dark:bg-green-900/30 dark:hover:bg-green-900/50"
+                          : "hover:bg-green-100 dark:hover:bg-green-900/40"
+                      }`}
                       onClick={() => handleSelect(option.value)}
                     >
                       <div
-                        className={`relative flex w-full items-center p-2 pl-2 ${
-                          selectedOptions.includes(option.value) ? "bg-primary/10" : ""
-                        }`}
+                        className="relative flex w-full items-center p-2 pl-2"
                       >
                         <div className="mx-2 leading-6 text-gray-800 dark:text-white/90">
                           {option.text}

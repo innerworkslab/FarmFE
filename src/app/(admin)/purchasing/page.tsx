@@ -104,6 +104,7 @@ type ReceiptForm = {
   accepted_quantity: string;
   accepted_foc_quantity: string;
   rejected_quantity: string;
+  rejection_reason: string;
   target_inventory_id: string;
   target_farm_information_id?: string;
   target_location: string;
@@ -320,6 +321,7 @@ const receiptFormFromPayload = (payload: PurchaseReceiptPayload): ReceiptForm =>
     accepted_foc_quantity:
       line.accepted_foc_quantity !== undefined ? String(line.accepted_foc_quantity) : "",
     rejected_quantity: line.rejected_quantity !== undefined ? String(line.rejected_quantity) : "",
+    rejection_reason: line.rejection_reason || "",
     target_inventory_id: String(line.target_inventory_id || ""),
     target_farm_information_id: line.target_farm_information_id ? String(line.target_farm_information_id) : "",
     target_location: line.target_location || "",
@@ -351,6 +353,7 @@ const toReceiptPayload = (form: ReceiptForm): PurchaseReceiptPayload => ({
         ? { accepted_foc_quantity: Number(line.accepted_foc_quantity) }
         : {}),
       ...(line.rejected_quantity ? { rejected_quantity: Number(line.rejected_quantity) } : {}),
+      ...(Number(line.rejected_quantity) > 0 && line.rejection_reason.trim() ? { rejection_reason: line.rejection_reason.trim() } : {}),
       target_inventory_id: Number(line.target_inventory_id),
       ...(line.target_farm_information_id ? { target_farm_information_id: Number(line.target_farm_information_id) } : {}),
       ...(line.target_location.trim() ? { target_location: line.target_location.trim() } : {}),
@@ -628,7 +631,7 @@ export default function PurchasingPage() {
     if (action === "updateInvoice" && !invoice && sample)
       setInvoiceForm(invoiceFormFromPayload(sample as PurchaseInvoicePayload));
     if (action === "createReceipt" && sample)
-      setReceiptForm({ ...receiptFormFromPayload(sample as PurchaseReceiptPayload), is_committed: false, receipt_number: "", receipt_date: new Date().toLocaleDateString("en-CA"), supplier_batch_number: "", manufacturing_date: "", expiry_date: "", notes: "", cold_chain_required: false, cold_chain_status: "", observed_temperature: "", temperature_uom: "", exception_reason: "", purchase_invoice_id: "", purchase_invoice_line_id: "", accepted_quantity: "", accepted_foc_quantity: "", rejected_quantity: "", target_inventory_id: "", target_location: "", idempotency_key: crypto.randomUUID() });
+      setReceiptForm({ ...receiptFormFromPayload(sample as PurchaseReceiptPayload), is_committed: false, receipt_number: "", receipt_date: new Date().toLocaleDateString("en-CA"), supplier_batch_number: "", manufacturing_date: "", expiry_date: "", notes: "", cold_chain_required: false, cold_chain_status: "", observed_temperature: "", temperature_uom: "", exception_reason: "", purchase_invoice_id: "", purchase_invoice_line_id: "", accepted_quantity: "", accepted_foc_quantity: "", rejected_quantity: "", rejection_reason: "", target_inventory_id: "", target_location: "", idempotency_key: crypto.randomUUID() });
     if (action === "cancelInvoice") setCancelReason("Supplier cancelled before any receipt.");
   };
 
@@ -650,6 +653,7 @@ export default function PurchasingPage() {
         accepted_quantity: String(line.accepted_quantity),
         accepted_foc_quantity: line.accepted_foc_quantity !== undefined ? String(line.accepted_foc_quantity) : "",
         rejected_quantity: line.rejected_quantity !== undefined ? String(line.rejected_quantity) : "",
+        rejection_reason: line.rejection_reason || "",
         target_inventory_id: String(line.target_inventory_id || ""),
         target_farm_information_id: line.target_farm_information_id ? String(line.target_farm_information_id) : "",
         target_location: line.target_location || "",
@@ -765,6 +769,7 @@ export default function PurchasingPage() {
           if (!Number.isFinite(accepted) || accepted < 0 || accepted + foc + rejected <= 0) receiptLineErrors[`lines.${index}.accepted_quantity`] = "Enter a valid received quantity.";
           if (!Number.isFinite(foc) || foc < 0) receiptLineErrors[`lines.${index}.accepted_foc_quantity`] = "Enter a valid FOC quantity.";
           if (!Number.isFinite(rejected) || rejected < 0) receiptLineErrors[`lines.${index}.rejected_quantity`] = "Enter a valid rejected quantity.";
+          if (rejected > 0 && !line.rejection_reason.trim()) receiptLineErrors[`lines.${index}.rejection_reason`] = "Enter a reason for the rejected quantity.";
           if (!line.target_inventory_id) receiptLineErrors[`lines.${index}.target_inventory_id`] = "Select a target warehouse.";
           if (!line.target_location && !line.target_farm_information_id && line.category !== "equipment" && line.category !== "animal") receiptLineErrors[`lines.${index}.target_location`] = "Enter a target location.";
         });
@@ -801,7 +806,7 @@ export default function PurchasingPage() {
         else await createReceipt(payload).unwrap();
       }
       setJsonAction(null);
-      toast.success(jsonAction === "updateReceipt" ? "Purchase receipt updated successfully" : "Purchasing API request saved successfully");
+      toast.success(jsonAction === "updateReceipt" ? "Purchase receipt updated successfully" : "Purchasing request saved successfully");
       if (createInvoiceType) router.replace("/purchasing?tab=invoices");
       if (createReceiptType) router.replace("/purchasing?tab=receipts");
     } catch (error: unknown) {
@@ -819,7 +824,7 @@ export default function PurchasingPage() {
         if (isReceiptError) setReceiptFieldErrors(mappedErrors);
         else setInvoiceFieldErrors(mappedErrors);
       }
-      toast.error(err?.data?.message || err?.message || "Purchasing API request failed");
+      toast.error(err?.data?.message || err?.message || "Purchasing request failed");
     }
   };
 
@@ -1504,7 +1509,7 @@ function PurchasingActionModal({
       setActiveReceiptLineIndex(0);
       setReceiptLinePending(true);
     }
-    onReceiptChange((current) => ({ ...current, [key]: value, ...(key === "purchase_invoice_id" ? { is_committed: false, purchase_invoice_line_id: "", accepted_quantity: "", accepted_foc_quantity: "", rejected_quantity: "", target_inventory_id: "", target_farm_information_id: "", target_location: "", additionalLines: [] } : {}) }));
+    onReceiptChange((current) => ({ ...current, [key]: value, ...(key === "purchase_invoice_id" ? { is_committed: false, purchase_invoice_line_id: "", accepted_quantity: "", accepted_foc_quantity: "", rejected_quantity: "", rejection_reason: "", target_inventory_id: "", target_farm_information_id: "", target_location: "", additionalLines: [] } : {}) }));
   };
   const selectClass =
     "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
@@ -1600,7 +1605,7 @@ function PurchasingActionModal({
     const source = receiptLines.find((receiptLine) => String(receiptLine.id) === line.purchase_invoice_line_id);
     if (!source) return null;
     const item = invoiceItems.find((inventoryItem) => inventoryItem.id === source.item_id && inventoryItem.category === source.category);
-    return { index, item: item?.name || source.item_name || source.description || "-", accepted: line.accepted_quantity || "—", remaining: remaining(source) };
+    return { index, item: item?.name || source.item_name || source.description || "-", accepted: line.accepted_quantity || "—", total: source.quantity };
   }).filter((line): line is NonNullable<typeof line> => line !== null);
 
   const content = (
@@ -1946,7 +1951,7 @@ function PurchasingActionModal({
                 setLocalReceiptFieldErrors((errors) => { const next = { ...errors }; clearedKeys.forEach((field) => delete next[field]); return next; });
                 onReceiptChange((current) => {
                 const selected = key === "purchase_invoice_line_id" ? receiptLines.find((line) => String(line.id) === value) : undefined;
-                const change = { [key]: value, ...(selected ? { category: selected.category, accepted_quantity: "", accepted_foc_quantity: "", target_inventory_id: "", target_farm_information_id: "", target_location: "", equipment_serial_numbers: "" } : {}), ...(key === "cold_chain_required" && value === false ? { ...(!coldChainStatusRequired ? { cold_chain_status: "" } : {}), observed_temperature: "", temperature_uom: "", exception_reason: "" } : {}) };
+                const change = { [key]: value, ...(selected ? { category: selected.category, accepted_quantity: "", accepted_foc_quantity: "", rejected_quantity: "", rejection_reason: "", target_inventory_id: "", target_farm_information_id: "", target_location: "", equipment_serial_numbers: "" } : {}), ...(key === "rejected_quantity" && Number(value) <= 0 ? { rejection_reason: "" } : {}), ...(key === "cold_chain_required" && value === false ? { ...(!coldChainStatusRequired ? { cold_chain_status: "" } : {}), observed_temperature: "", temperature_uom: "", exception_reason: "" } : {}) };
                 return lineIndex === 0 ? { ...current, ...change } : { ...current, additionalLines: current.additionalLines?.map((line, index) => index === lineIndex - 1 ? { ...line, ...change } : line) };
                 });
               };
@@ -1956,8 +1961,8 @@ function PurchasingActionModal({
                 {receiptLineSummaries.some((line) => line.index === lineIndex) && <span className="text-xs text-gray-500">Editing selected item</span>}
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <FormField label="Invoice Item (ordered / received / remaining)" required error={receiptLineError("purchase_invoice_line_id")}>
-                  <SearchableSelect value={receiptForm.purchase_invoice_line_id} onChange={(value) => setReceiptField("purchase_invoice_line_id", value)} options={eligibleLines.filter((line) => !receiptLinesInForm.some((other, index) => index !== lineIndex && other.purchase_invoice_line_id === String(line.id))).map((line) => ({ value: String(line.id), label: `${String((line.item as { name?: string; code?: string } | undefined)?.name && `${(line.item as { code?: string }).code || ""} - ${(line.item as { name: string }).name}` || line.item_name || line.description || (line.category === "medicine" ? medicineOptions : foodOptions).find((option) => option.value === String(line.item_id))?.label || "Item #" + line.item_id)} · ${line.quantity} / ${line.received_quantity || 0} / ${remaining(line)} (FOC remaining: ${remainingFoc(line)})` }))} placeholder={invoiceLoading ? "Loading invoice items..." : "Select item"} disabled={invoiceLoading || invoiceError} />
+                <FormField label="Invoice Item (ordered / received / total)" required error={receiptLineError("purchase_invoice_line_id")}>
+                  <SearchableSelect value={receiptForm.purchase_invoice_line_id} onChange={(value) => setReceiptField("purchase_invoice_line_id", value)} options={eligibleLines.filter((line) => !receiptLinesInForm.some((other, index) => index !== lineIndex && other.purchase_invoice_line_id === String(line.id))).map((line) => ({ value: String(line.id), label: `${String((line.item as { name?: string; code?: string } | undefined)?.name && `${(line.item as { code?: string }).code || ""} - ${(line.item as { name: string }).name}` || line.item_name || line.description || (line.category === "medicine" ? medicineOptions : foodOptions).find((option) => option.value === String(line.item_id))?.label || "Item #" + line.item_id)} · ${line.quantity} / ${line.received_quantity || 0} / ${line.quantity} (FOC total: ${line.foc_quantity || 0})` }))} placeholder={invoiceLoading ? "Loading invoice items..." : "Select item"} disabled={invoiceLoading || invoiceError} />
                 </FormField>
                 <FormField label="Accepted Quantity" required error={receiptLineError("accepted_quantity")}>
                   <Input
@@ -1989,6 +1994,16 @@ function PurchasingActionModal({
                     onChange={(event) => setReceiptField("rejected_quantity", event.target.value)}
                   />
                 </FormField>
+                {Number(receiptForm.rejected_quantity) > 0 && (
+                  <FormField label="Reject Reason" required error={receiptLineError("rejection_reason")}>
+                    <Input
+                      required
+                      value={receiptForm.rejection_reason}
+                      onChange={(event) => setReceiptField("rejection_reason", event.target.value)}
+                      placeholder="Explain why the quantity was rejected"
+                    />
+                  </FormField>
+                )}
                 <FormField label="Target Warehouse" required error={receiptLineError("target_inventory_id")}>
                   <Select
                     value={receiptForm.target_inventory_id}
@@ -2085,6 +2100,7 @@ function PurchasingActionModal({
               if (!Number.isFinite(accepted) || accepted < 0 || !Number.isFinite(acceptedFoc) || acceptedFoc < 0 || !Number.isFinite(rejected) || rejected < 0 || accepted + acceptedFoc + rejected <= 0) errors.accepted_quantity = "Enter a valid received, FOC, or rejected quantity.";
               if (!Number.isFinite(acceptedFoc) || acceptedFoc < 0) errors.accepted_foc_quantity = "Enter a valid FOC quantity.";
               if (!Number.isFinite(rejected) || rejected < 0) errors.rejected_quantity = "Enter a valid rejected quantity.";
+              if (rejected > 0 && !activeReceiptLine.rejection_reason.trim()) errors.rejection_reason = "Enter a reason for the rejected quantity.";
               if (!activeReceiptLine.target_inventory_id) errors.target_inventory_id = "Select a target warehouse.";
               if (activeSelectedReceiptLine?.category !== "equipment" && activeSelectedReceiptLine?.category !== "animal" && !activeReceiptLine.target_farm_information_id && !activeReceiptLine.target_location.trim()) errors.target_location = "Enter a target location.";
               if (activeSelectedReceiptLine?.category === "equipment" && activeSelectedReceiptItem?.serial_tracking) {
@@ -2113,6 +2129,7 @@ function PurchasingActionModal({
                   accepted_quantity: "",
                   accepted_foc_quantity: "",
                   rejected_quantity: "",
+                  rejection_reason: "",
                   target_inventory_id: "",
                   target_location: "",
                   supplier_batch_number: "",
@@ -2137,12 +2154,12 @@ function PurchasingActionModal({
               {receiptLineSummaries.length ? (
                 <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
                   <Table>
-                    <TableHeader className="bg-gray-50 dark:bg-gray-800/50"><TableRow>{["Item", "Accepted Quantity", "Remaining", "Actions"].map((label) => <TableCell key={label} isHeader className="whitespace-nowrap px-3 py-2 text-left text-xs font-medium text-gray-500">{label}</TableCell>)}</TableRow></TableHeader>
+                    <TableHeader className="bg-gray-50 dark:bg-gray-800/50"><TableRow>{["Item", "Accepted Quantity", "Total", "Actions"].map((label) => <TableCell key={label} isHeader className="whitespace-nowrap px-3 py-2 text-left text-xs font-medium text-gray-500">{label}</TableCell>)}</TableRow></TableHeader>
                     <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
                       {receiptLineSummaries.map((line) => <TableRow key={line.index}>
                         <TableCell className="min-w-[180px] px-3 py-2 text-sm font-medium text-gray-800 dark:text-gray-200">{String(line.item)}</TableCell>
                         <TableCell className="px-3 py-2 text-sm tabular-nums text-gray-700 dark:text-gray-300">{line.accepted}</TableCell>
-                        <TableCell className="px-3 py-2 text-sm tabular-nums text-gray-700 dark:text-gray-300">{line.remaining}</TableCell>
+                        <TableCell className="px-3 py-2 text-sm tabular-nums text-gray-700 dark:text-gray-300">{line.total}</TableCell>
                         <TableCell className="whitespace-nowrap px-3 py-2 text-right"><div className="flex justify-end gap-2">
                           <button type="button" aria-label={`Edit receipt item ${line.index + 1}`} title="Edit item" onClick={() => { setActiveReceiptLineIndex(line.index); setReceiptLinePending(false); }} className="rounded-md border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"><Pencil size={15} /></button>
                           <button type="button" aria-label={`Delete receipt item ${line.index + 1}`} title="Delete item" disabled={receiptLinesInForm.length <= 1} onClick={() => {
@@ -2261,7 +2278,7 @@ function ResponseModal({ data, onClose, suppliers, branches, warehouses, invoice
   return (
     <Modal isOpen={!!data} onClose={onClose} className="m-4 max-w-5xl">
       <div className="space-y-4 p-6">
-        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Saved API Response</h2>
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Saved Response</h2>
         {!record ? (
           <p className="text-sm text-gray-500">No response data found.</p>
         ) : (

@@ -97,52 +97,6 @@ const createAdjustmentSample: InventoryAdjustmentPayload = {
   ],
 };
 
-const stockOutSample: InventoryAdjustmentPayload = {
-  type: "data_correction",
-  adjustment_date: new Date().toISOString().slice(0, 10),
-  branch_id: 1,
-  inventory_id: 1,
-  reason_type: "correction",
-  reason: "Postman controlled stock-out adjustment",
-  lines: [
-    {
-      category: "food",
-      item_id: 1,
-      location: "R1",
-      stock_uom_id: 1,
-      stock_lot_id: 1,
-      adjustment_quantity: 25,
-      direction: "out",
-    },
-  ],
-};
-
-const rejectDraftSample: InventoryAdjustmentPayload = {
-  type: "other",
-  adjustment_date: new Date().toISOString().slice(0, 10),
-  branch_id: 1,
-  inventory_id: 1,
-  reason_type: "demo_rejection",
-  reason: "Postman rejection flow sample",
-  lines: [
-    {
-      category: "food",
-      item_id: 1,
-      location: "R1",
-      stock_uom_id: 1,
-      adjustment_quantity: 1,
-      direction: "in",
-      new_identity: true,
-      supplier_id: 1,
-      supplier_batch_number: "PM-REJECT-BATCH",
-      receipt_lot_number: `PM-REJECT-LOT-${Date.now()}`,
-      manufacturing_date: "2026-08-01",
-      expiry_date: "2027-08-01",
-      lot_status: "available",
-    },
-  ],
-};
-
 const adjustmentFormFromPayload = (payload: InventoryAdjustmentPayload): AdjustmentForm => {
   const line = payload.lines[0];
   return {
@@ -407,10 +361,10 @@ export default function InventoryPage() {
         await rejectAdjustment({ id: targetAdjustment.id, reason: form.reason }).unwrap();
       }
       setJsonAction(null);
-      toast.success("Inventory API request saved successfully");
+      toast.success("Inventory request saved successfully");
     } catch (error: unknown) {
       const err = error as { data?: { message?: string }; message?: string };
-      toast.error(err?.data?.message || err?.message || "Inventory API request failed");
+      toast.error(err?.data?.message || err?.message || "Inventory request failed");
     }
   };
 
@@ -491,32 +445,14 @@ export default function InventoryPage() {
           <p className="mt-1 text-sm text-[#64748B] dark:text-gray-400">{pageMeta.description}</p>
         </div>
         {tab === "adjustments" && (
-          <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-3">
+          <div className="w-full sm:w-auto">
             <Button
               size="sm"
               className="justify-center gap-2 whitespace-nowrap"
               onClick={() => openFormAction("create", undefined, createAdjustmentSample)}
             >
               <Plus size={15} />
-              Opening Balance
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="justify-center gap-2 whitespace-nowrap"
-              onClick={() => openFormAction("create", undefined, stockOutSample)}
-            >
-              <Send size={15} />
-              Stock Out
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="justify-center gap-2 whitespace-nowrap"
-              onClick={() => openFormAction("create", undefined, rejectDraftSample)}
-            >
-              <XCircle size={15} />
-              Reject Draft
+              Adjustment
             </Button>
           </div>
         )}
@@ -1046,8 +982,8 @@ function InventoryActionModal({
                   value={form.type}
                   onChange={(event) => setAdjustmentType(event.target.value)}
                   options={[
-                    { value: "opening_balance", label: "opening_balance" },
-                    { value: "data_correction", label: "data_correction" },
+                    { value: "opening_balance", label: "opening balance" },
+                    { value: "data_correction", label: "data correction" },
                     { value: "other", label: "other" },
                   ]}
                 />
@@ -1293,7 +1229,7 @@ function ResponseModal({ data, onClose }: { data: unknown | null; onClose: () =>
   return (
     <Modal isOpen={!!data} onClose={onClose} className="m-4 max-w-5xl">
       <div className="space-y-4 p-6">
-        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Saved API Response</h2>
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Saved Response</h2>
         {!record ? (
           <p className="text-sm text-gray-500">No response data found.</p>
         ) : (
