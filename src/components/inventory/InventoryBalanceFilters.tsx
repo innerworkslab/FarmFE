@@ -1,6 +1,7 @@
 import Input from "@/components/form/input/InputField";
 import DatePicker from "@/components/form/date-picker";
 import Select from "@/components/form/Select";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
 export type BalanceFilters = {
   from_date: string;
@@ -65,16 +66,16 @@ export default function InventoryBalanceFilters({
         <>
           <label className="text-sm">
             Item
-            <Select
+            <SearchableSelect
               value={value.item_id}
-              onChange={(event) => update("item_id", event.target.value)}
-              options={[
-                { value: "", label: "All items" },
-                ...items.map((item) => ({
+              onChange={(nextValue) => update("item_id", nextValue)}
+              options={items.map((item) => ({
                   value: String(item.id),
                   label: `${item.code} - ${item.name}`,
-                })),
-              ]}
+                }))}
+              placeholder="All items"
+              allowEmpty
+              emptyLabel="All items"
             />
           </label>
           <label className="text-sm">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import { Wallet } from "lucide-react";
 import Loading from "@/components/common/Loading";
 import Button from "@/components/ui/button/Button";
@@ -13,8 +14,6 @@ import { StaffRecord, useGetStaffQuery } from "@/redux/features/setup/StaffApiSl
 import { formatReadableDate } from "@/lib/dateFormat";
 
 const EMPTY_DATA: never[] = [];
-const inputClass =
-  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 const labelClass = "mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300";
 const money = (value?: number | string | null, currency = "") =>
   `${currency ? `${currency} ` : ""}${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -148,22 +147,7 @@ export default function StaffAdvanceBalancesPage() {
       <section className="max-w-md">
         <label>
           <span className={labelClass}>View history for staff</span>
-          <select
-            className={inputClass}
-            value={selectedStaff?.id ?? ""}
-            onChange={(event) =>
-              setSelectedStaff(
-                staff.find((person) => person.id === Number(event.target.value)) ?? null
-              )
-            }
-          >
-            <option value="">Select staff to view loan history</option>
-            {staff.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.staff_code} · {person.name}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect value={selectedStaff ? String(selectedStaff.id) : ""} onChange={(value) => setSelectedStaff(staff.find((person) => person.id === Number(value)) ?? null)} options={staff.map((person) => ({ value: String(person.id), label: `${person.staff_code} · ${person.name}` }))} placeholder="Select staff to view loan history" />
         </label>
       </section>
 

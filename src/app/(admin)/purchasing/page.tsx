@@ -34,6 +34,7 @@ import Button from "@/components/ui/button/Button";
 import { Switch } from "@/components/ui/switch";
 import Input from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import DatePicker from "@/components/form/date-picker";
 import Loading from "@/components/common/Loading";
 import { formatReadableDate, formatReadableDateTime } from "@/lib/dateFormat";
@@ -1523,8 +1524,7 @@ function PurchasingActionModal({
     return [{ value: val, label: `#${val}` }, ...opts];
   };
 
-  const [invoiceSearch, setInvoiceSearch] = useState("");
-  const availableInvoices = useGetPurchaseInvoicesQuery({ search: invoiceSearch || undefined, per_page: 100 }, { skip: !isOpen || (action !== "createReceipt" && action !== "updateReceipt") });
+  const availableInvoices = useGetPurchaseInvoicesQuery({ per_page: 100 }, { skip: !isOpen || (action !== "createReceipt" && action !== "updateReceipt") });
   const { currentData: receiptInvoice, isFetching: invoiceLoading, isError: invoiceError } = useGetPurchaseInvoiceQuery(receiptForm.purchase_invoice_id, { skip: !isOpen || (action !== "createReceipt" && action !== "updateReceipt") || !receiptForm.purchase_invoice_id });
   const receiptLines = receiptInvoice?.data.lines || [];
   const effectiveReceiptMode = action === "createReceipt" ? receiptMode : "all";
@@ -1641,12 +1641,7 @@ function PurchasingActionModal({
                 />
               </FormField>
               <FormField label="Supplier" required error={invoiceFieldErrors.supplier_id}>
-                <Select
-                  value={invoiceForm.supplier_id}
-                  onChange={(e) => setInvoiceField("supplier_id", e.target.value)}
-                  options={ensureOption(supplierOptions, invoiceForm.supplier_id)}
-                  placeholder="Select supplier"
-                />
+                <SearchableSelect aria-label="Search and select supplier" value={invoiceForm.supplier_id} onChange={(value) => setInvoiceField("supplier_id", value)} options={ensureOption(supplierOptions, invoiceForm.supplier_id)} placeholder="Select supplier" />
               </FormField>
               <FormField label="Branch" required error={invoiceFieldErrors.branch_id}>
                 <Select
@@ -1732,12 +1727,7 @@ function PurchasingActionModal({
                   </select>
                 </FormField>
                 <FormField label="Item" required error={lineError("item_id")}>
-                  <Select
-                    value={invoiceForm.item_id}
-                    onChange={(e) => setInvoiceField("item_id", e.target.value)}
-                    options={ensureOption(itemOptions, invoiceForm.item_id)}
-                    placeholder="Select item"
-                  />
+                  <SearchableSelect aria-label="Search and select item" value={invoiceForm.item_id} onChange={(value) => setInvoiceField("item_id", value)} options={ensureOption(itemOptions, invoiceForm.item_id)} placeholder="Select item" />
                   {invoiceForm.category === "equipment" && invoiceForm.item_id && <span className="mt-1 block text-xs text-gray-500">{invoiceItems.find((item) => String(item.id) === invoiceForm.item_id)?.serial_tracking ? "Serial tracked: receipt requires one serial number per unit." : "Quantity tracked: receipt records the received quantity."}</span>}
                 </FormField>
                 {invoiceForm.category !== "equipment" && (
@@ -1916,11 +1906,10 @@ function PurchasingActionModal({
                   onChange={(event) => setReceiptField("receipt_number", event.target.value)}
                 />
               </FormField>
-              <FormField label="Find Invoice"><Input value={invoiceSearch} onChange={(event) => setInvoiceSearch(event.target.value)} placeholder="Search invoice number" /></FormField>
               <FormField label="Purchase Invoice" required error={receiptFieldErrors.purchase_invoice_id}>
-                <Select
+                <SearchableSelect
                   value={receiptForm.purchase_invoice_id}
-                  onChange={(e) => setReceiptField("purchase_invoice_id", e.target.value)}
+                  onChange={(value) => setReceiptField("purchase_invoice_id", value)}
                   options={ensureOption(invoiceOptions, receiptForm.purchase_invoice_id)}
                   placeholder="Select invoice"
                   disabled={action === "updateReceipt"}
@@ -1968,7 +1957,7 @@ function PurchasingActionModal({
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <FormField label="Invoice Item (ordered / received / remaining)" required error={receiptLineError("purchase_invoice_line_id")}>
-                  <Select value={receiptForm.purchase_invoice_line_id} onChange={(event) => setReceiptField("purchase_invoice_line_id", event.target.value)} options={eligibleLines.filter((line) => !receiptLinesInForm.some((other, index) => index !== lineIndex && other.purchase_invoice_line_id === String(line.id))).map((line) => ({ value: String(line.id), label: `${String((line.item as { name?: string; code?: string } | undefined)?.name && `${(line.item as { code?: string }).code || ""} - ${(line.item as { name: string }).name}` || line.item_name || line.description || (line.category === "medicine" ? medicineOptions : foodOptions).find((option) => option.value === String(line.item_id))?.label || "Item #" + line.item_id)} · ${line.quantity} / ${line.received_quantity || 0} / ${remaining(line)} (FOC remaining: ${remainingFoc(line)})` }))} placeholder={invoiceLoading ? "Loading invoice items..." : "Select item"} disabled={invoiceLoading || invoiceError} />
+                  <SearchableSelect value={receiptForm.purchase_invoice_line_id} onChange={(value) => setReceiptField("purchase_invoice_line_id", value)} options={eligibleLines.filter((line) => !receiptLinesInForm.some((other, index) => index !== lineIndex && other.purchase_invoice_line_id === String(line.id))).map((line) => ({ value: String(line.id), label: `${String((line.item as { name?: string; code?: string } | undefined)?.name && `${(line.item as { code?: string }).code || ""} - ${(line.item as { name: string }).name}` || line.item_name || line.description || (line.category === "medicine" ? medicineOptions : foodOptions).find((option) => option.value === String(line.item_id))?.label || "Item #" + line.item_id)} · ${line.quantity} / ${line.received_quantity || 0} / ${remaining(line)} (FOC remaining: ${remainingFoc(line)})` }))} placeholder={invoiceLoading ? "Loading invoice items..." : "Select item"} disabled={invoiceLoading || invoiceError} />
                 </FormField>
                 <FormField label="Accepted Quantity" required error={receiptLineError("accepted_quantity")}>
                   <Input

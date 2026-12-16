@@ -41,6 +41,7 @@ export default function DatePicker({
     const flatPickr = flatpickr(`#${id}`, {
       mode: mode || "single",
       static: isStatic,
+      ...(!isStatic ? { appendTo: document.body } : {}),
       monthSelectorType: "static",
       dateFormat: "Y-m-d",
       defaultDate: value !== undefined ? value || undefined : defaultDate,

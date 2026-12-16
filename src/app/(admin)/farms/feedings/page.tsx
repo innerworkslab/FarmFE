@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import Loading from "@/components/common/Loading";
 import { formatReadableDate } from "@/lib/dateFormat";
 import { Modal } from "@/components/ui/modal";
@@ -752,9 +753,9 @@ function FeedingFormModal({
           </Field>
           <div className="sm:col-span-2"><p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">Group feeding targets · individual animals</p><div className="grid max-h-32 gap-2 overflow-y-auto rounded-lg border border-gray-200 p-3 dark:border-gray-700 sm:grid-cols-2">{animalOptions.filter((option) => option.trackingType === "individual").map((option) => <label key={option.value} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.animal_balance_ids.includes(option.value)} onChange={(e) => onGroupChange(e.target.checked ? [...form.animal_balance_ids, option.value] : form.animal_balance_ids.filter((id) => id !== option.value))}/>{option.label}</label>)}</div></div>
           <Field label="Food" required>
-            <Select
+            <SearchableSelect
               value={form.food_item_id}
-              onChange={(e) => onFoodChange(e.target.value)}
+              onChange={onFoodChange}
               options={foodOptions}
               placeholder="Select food"
             />

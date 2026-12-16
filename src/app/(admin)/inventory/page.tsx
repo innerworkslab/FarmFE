@@ -26,6 +26,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import DatePicker from "@/components/form/date-picker";
 import Loading from "@/components/common/Loading";
 import { formatReadableDate, formatReadableDateTime } from "@/lib/dateFormat";
@@ -1113,11 +1114,11 @@ function InventoryActionModal({
                   />
                 </FormField>
                 <FormField label="Item" required>
-                  <Select
+                  <SearchableSelect
                     value={form.item_id}
-                    onChange={(event) => setField("item_id", event.target.value)}
+                    onChange={(value) => setField("item_id", value)}
                     placeholder="Select item"
-                    options={ensureSelectedOption(itemOptions, form.item_id)}
+                    options={itemOptions}
                   />
                 </FormField>
                 <FormField label="Location" required>
@@ -1174,11 +1175,13 @@ function InventoryActionModal({
                     New identity
                   </label>
                   <FormField label="Supplier">
-                    <Select
+                    <SearchableSelect
                       value={form.supplier_id}
-                      onChange={(event) => setField("supplier_id", event.target.value)}
+                      onChange={(value) => setField("supplier_id", value)}
                       placeholder="Select supplier"
-                      options={ensureSelectedOption(supplierOptions, form.supplier_id)}
+                      options={supplierOptions}
+                      allowEmpty
+                      emptyLabel="None"
                     />
                   </FormField>
                   <FormField label="Supplier Batch Number">

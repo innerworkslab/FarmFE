@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import {
   useGetCustomersQuery,
   useCreateCustomerMutation,
@@ -327,7 +328,7 @@ export default function CustomersPage() {
                 {divisionsLoading && <p className="mt-1 text-xs text-gray-500">Loading states and regions…</p>}
                 {divisionsError && <p role="alert" className="mt-1 text-xs text-red-600">Could not load states and regions. <button type="button" className="underline" onClick={() => void refetchDivisions()}>Retry</button></p>}
               </div>
-              <div><label className="block text-xs mb-1">Township</label><select className="h-11 w-full rounded-lg border px-4 py-2.5 dark:border-gray-700 dark:bg-gray-800" value={form.township || ""} disabled={!selectedDivision || townshipsLoading || townshipsError} onChange={(event) => setForm({ ...form, township: event.target.value })}><option value="">{!selectedDivision ? "Select State / Region first" : townshipsLoading ? "Loading townships…" : "Select township"}</option>{form.township && !townships.some((township) => township.name === form.township) && <option value={form.township}>{form.township}</option>}{townships.map((township) => <option key={township.id} value={township.name}>{township.name}</option>)}</select>{townshipsError && <p role="alert" className="mt-1 text-xs text-red-600">Could not load townships. <button type="button" className="underline" onClick={() => void refetchTownships()}>Retry</button></p>}</div>
+              <div><label className="block text-xs mb-1">Township</label><SearchableSelect value={form.township || ""} disabled={!selectedDivision || townshipsLoading || !!townshipsError} onChange={(value) => setForm({ ...form, township: value })} options={[...(form.township && !townships.some((township) => township.name === form.township) ? [{ value: form.township, label: form.township }] : []), ...townships.map((township) => ({ value: township.name, label: township.name }))]} placeholder={!selectedDivision ? "Select State / Region first" : townshipsLoading ? "Loading townships…" : "Select township"} />{townshipsError && <p role="alert" className="mt-1 text-xs text-red-600">Could not load townships. <button type="button" className="underline" onClick={() => void refetchTownships()}>Retry</button></p>}</div>
               <div><label className="block text-xs mb-1">Preferred Branch</label><select className="h-11 w-full rounded-lg border px-4 py-2.5" value={form.preferred_branch_id || ""} onChange={(event) => setForm({ ...form, preferred_branch_id: Number(event.target.value) || null })}><option value="">Select branch</option>{branchesData?.data.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>
             </div>
 

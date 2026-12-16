@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import Button from "@/components/ui/button/Button";
 import DatePicker from "@/components/form/date-picker";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import Loading from "@/components/common/Loading";
 import { Modal } from "@/components/ui/modal";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -616,19 +617,13 @@ export default function DepreciationsPage() {
             </label>
             <label>
               <span className={labelClass}>Cashbook <span className="text-red-500 dark:text-red-400">*</span></span>
-              <select
+              <SearchableSelect
                 required
-                className={inputClass}
                 value={form.cashbook_id}
-                onChange={(e) => setForm({ ...form, cashbook_id: e.target.value })}
-              >
-                <option value="">Select cashbook</option>
-                {cashbooks.map((book) => (
-                  <option key={book.id} value={book.id}>
-                    {book.name} ({book.currency_code})
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, cashbook_id: value })}
+                options={cashbooks.map((book) => ({ value: String(book.id), label: `${book.name} (${book.currency_code})` }))}
+                placeholder="Select cashbook"
+              />
             </label>
             <label>
               <span className={labelClass}>Cash-out category <span className="text-red-500 dark:text-red-400">*</span></span>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import DatePicker from "@/components/form/date-picker";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import Button from "@/components/ui/button/Button";
 import FarmStatusBadge from "@/components/farms/FarmStatusBadge";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -356,7 +357,7 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     {tab === "invoices" && invoiceForm && <section className={panel}><h2 className="mb-4 font-semibold">{editInvoiceId ? "Update purchase invoice" : "Create purchase invoice"}</h2>{editingInvoiceQuery.isLoading && <p className="mb-3 text-sm text-gray-500">Loading invoice details…</p>}{editingInvoiceQuery.isError && <p className="mb-3 text-sm text-red-600">Unable to load invoice details.</p>}<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field title="Invoice Number (optional)"><input className={input} value={invoiceNumber} onChange={(event) => setInvoiceNumber(event.target.value)}/></Field>
         <DatePicker id="farm-receiving-invoice-date" label="Invoice Date" defaultDate={invoiceDate} onChange={(_, value) => setInvoiceDate(value)} />
-        <Field title="Supplier"><select className={input} value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Select supplier</option>{(suppliersResponse?.data || []).filter((item) => item.status === "active" && (!item.supplied_categories?.length || item.supplied_categories.includes(category) || (typeof selectedItem?.master_category === "string" && item.supplied_categories.includes(selectedItem.master_category)))).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
+        <Field title="Supplier"><SearchableSelect value={supplierId} onChange={setSupplierId} options={(suppliersResponse?.data || []).filter((item) => item.status === "active" && (!item.supplied_categories?.length || item.supplied_categories.includes(category) || (typeof selectedItem?.master_category === "string" && item.supplied_categories.includes(selectedItem.master_category)))).map((item) => ({ value: String(item.id), label: `${item.name} (${item.code})` }))} placeholder="Select supplier" /></Field>
         <Field title="Branch"><select className={input} value={branchId} onChange={(event) => { setBranchId(event.target.value); setFarmId(""); setItemId(""); setInvoiceLines([]); }}><option value="">Select branch</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.code} - {branch.name}</option>)}</select></Field>
         <Field title="Farm"><select className={input} value={farmId} disabled={!branchId} onChange={(event) => { const nextFarm = branchFarms.find((item) => String(item.id) === event.target.value); setFarmId(event.target.value); if (nextFarm) setBranchId(String(nextFarm.branch_id)); }}><option value="">{branchId ? "Select farm" : "Select branch first"}</option>{branchFarms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
         <Field title="Paid Amount"><input className={input} type="number" min="0" step="any" value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)}/></Field>
@@ -364,7 +365,7 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
 
       <section className="mt-5 rounded-lg border border-gray-200 p-4 dark:border-gray-700"><h3 className="mb-4 text-sm font-semibold">Item {invoiceLines.length + 1}</h3><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field title="Receiving mode"><select className={input} value={mode} onChange={(event) => onMode(event.target.value as Mode)}><option value="batch">Animal batch</option><option value="individual">Individual animals</option></select></Field>
-        <Field title="Item"><select className={input} value={itemId} onChange={(event) => setItemId(event.target.value)}><option value="">Select item</option>{eligibleItems.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></Field>
+        <Field title="Item"><SearchableSelect value={itemId} onChange={setItemId} options={eligibleItems.map((item) => ({ value: String(item.id), label: `${item.code} · ${item.name}` }))} placeholder="Select item" /></Field>
         <Field title="Quantity"><input className={input} type="number" min="0" step="any" value={quantity} onChange={(event) => setQuantity(event.target.value)}/></Field>
         <Field title="Unit Price"><input className={input} type="number" min="0" step="any" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)}/></Field>
         <Field title="Discount Type"><select className={input} value={discountType} onChange={(event) => setDiscountType(event.target.value)}><option value="none">none</option><option value="percentage">percentage</option><option value="fixed">fixed amount</option></select></Field>

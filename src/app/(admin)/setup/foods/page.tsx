@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import Loading from "@/components/common/Loading";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Wheat } from "lucide-react";
@@ -447,20 +448,19 @@ export default function FoodsPage() {
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Default Supplier
               </label>
-              <Select
+              <SearchableSelect
                 value={form.default_supplier_id || ""}
-                onChange={(e) =>
+                onChange={(value) =>
                   setForm({
                     ...form,
-                    default_supplier_id: e.target.value ? Number(e.target.value) : null,
+                    default_supplier_id: value ? Number(value) : null,
                   })
                 }
-                  options={[
-                    { value: "", label: "None" },
-                    ...suppliers
-                      .filter((supplier) => (supplier.types || [supplier.type]).includes("food"))
-                      .map((supplier) => ({ value: String(supplier.id), label: `${supplier.name} (${supplier.code})` })),
-                  ]}
+                options={suppliers
+                  .filter((supplier) => (supplier.types || [supplier.type]).includes("food"))
+                  .map((supplier) => ({ value: String(supplier.id), label: `${supplier.name} (${supplier.code})` }))}
+                allowEmpty
+                emptyLabel="None"
               />
             </div>
 

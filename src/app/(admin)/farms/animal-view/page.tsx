@@ -10,6 +10,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import Loading from "@/components/common/Loading";
 import { useGetFarmInformationListQuery } from "@/redux/features/setup/FarmInformationApiSlice";
 import { useGetFarmTimelineQuery } from "@/redux/features/farms/FarmManagementApiSlice";
@@ -196,12 +197,7 @@ export default function FarmAnimalViewPage() {
         </h2>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <FormField label="Farm">
-            <Select
-              value={farmId}
-              onChange={(event) => setFarmId(event.target.value)}
-              options={farmOptions}
-              placeholder="Select farm"
-            />
+            <SearchableSelect value={farmId} onChange={setFarmId} options={farmOptions} placeholder="Select farm" />
           </FormField>
           <FormField label="Search">
             <Input
@@ -211,20 +207,10 @@ export default function FarmAnimalViewPage() {
             />
           </FormField>
           <FormField label="Animal Type">
-            <Select
-              value={animalType}
-              onChange={(event) => setAnimalType(event.target.value)}
-              options={options("animal_types")}
-              placeholder="All animal types"
-            />
+            <SearchableSelect value={animalType} onChange={setAnimalType} options={options("animal_types")} placeholder="All animal types" allowEmpty emptyLabel="All animal types" />
           </FormField>
           <FormField label="Breed">
-            <Select
-              value={breed}
-              onChange={(event) => setBreed(event.target.value)}
-              options={options("breeds")}
-              placeholder="All breeds"
-            />
+            <SearchableSelect value={breed} onChange={setBreed} options={options("breeds")} placeholder="All breeds" allowEmpty emptyLabel="All breeds" />
           </FormField>
           <FormField label="Location">
             <Select

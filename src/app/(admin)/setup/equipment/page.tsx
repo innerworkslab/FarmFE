@@ -15,6 +15,7 @@ import TableActionButton from "@/components/ui/table/TableActionButton";
 import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import Loading from "@/components/common/Loading";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Wrench } from "lucide-react";
@@ -382,20 +383,14 @@ export default function EquipmentPage() {
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Supplier
               </label>
-              <select
-                className="h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm focus:outline-none"
+              <SearchableSelect
                 value={form.supplier_id || ""}
-                onChange={(e) =>
-                  setForm({ ...form, supplier_id: e.target.value ? Number(e.target.value) : null })
-                }
-              >
-                <option value="">None / Not specified</option>
-                {suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.code})
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, supplier_id: value ? Number(value) : null })}
+                options={suppliers.map((supplier) => ({ value: String(supplier.id), label: `${supplier.name} (${supplier.code})` }))}
+                placeholder="None / Not specified"
+                allowEmpty
+                emptyLabel="None / Not specified"
+              />
             </div>
 
             <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">

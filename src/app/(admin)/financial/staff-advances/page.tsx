@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import { Eye, Pencil, Plus, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import DatePicker from "@/components/form/date-picker";
@@ -353,18 +354,7 @@ export default function StaffAdvancesPage() {
           </div>
           <label className="w-full max-w-xs">
             <span className={labelClass}>Staff filter</span>
-            <select
-              className={inputClass}
-              value={staffFilter}
-              onChange={(event) => setStaffFilter(event.target.value)}
-            >
-              <option value="">All staff</option>
-              {staff.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.staff_code} · {person.name}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect value={staffFilter} onChange={setStaffFilter} options={staff.map((person) => ({ value: String(person.id), label: `${person.staff_code} · ${person.name}` }))} placeholder="All staff" allowEmpty emptyLabel="All staff" />
           </label>
         </div>
         <div className="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-gray-200/70 dark:bg-white/[0.03] dark:ring-gray-800">
@@ -486,20 +476,7 @@ export default function StaffAdvancesPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
               <span className={labelClass}>Staff <span className="text-red-500 dark:text-red-400">*</span></span>
-              <select
-                required
-                disabled={!!editingAdvance}
-                className={inputClass}
-                value={advanceForm.staff_id}
-                onChange={(e) => setAdvanceForm({ ...advanceForm, staff_id: e.target.value })}
-              >
-                <option value="">Select staff</option>
-                {staff.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.staff_code} · {person.name}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect value={advanceForm.staff_id} disabled={!!editingAdvance} onChange={(value) => setAdvanceForm({ ...advanceForm, staff_id: value })} options={staff.map((person) => ({ value: String(person.id), label: `${person.staff_code} · ${person.name}` }))} placeholder="Select staff" />
             </label>
             <label>
               <span className={labelClass}>Principal amount <span className="text-red-500 dark:text-red-400">*</span></span>
@@ -528,21 +505,7 @@ export default function StaffAdvancesPage() {
                 </label>
                 <label>
                   <span className={labelClass}>Cashbook <span className="text-red-500 dark:text-red-400">*</span></span>
-                  <select
-                    required
-                    className={inputClass}
-                    value={advanceForm.cashbook_id}
-                    onChange={(e) =>
-                      setAdvanceForm({ ...advanceForm, cashbook_id: e.target.value })
-                    }
-                  >
-                    <option value="">Select cashbook</option>
-                    {activeCashbooks.map((book) => (
-                      <option key={book.id} value={book.id}>
-                        {book.name} · {book.currency_code}
-                      </option>
-                    ))}
-                  </select>
+                  <SearchableSelect value={advanceForm.cashbook_id} onChange={(value) => setAdvanceForm({ ...advanceForm, cashbook_id: value })} options={activeCashbooks.map((book) => ({ value: String(book.id), label: `${book.name} · ${book.currency_code}` }))} placeholder="Select cashbook" />
                 </label>
                 <label>
                   <span className={labelClass}>Cash out category <span className="text-red-500 dark:text-red-400">*</span></span>
@@ -784,21 +747,7 @@ export default function StaffAdvancesPage() {
                 </label>
                 <label>
                   <span className={labelClass}>Cashbook <span className="text-red-500 dark:text-red-400">*</span></span>
-                  <select
-                    required
-                    className={inputClass}
-                    value={repaymentForm.cashbook_id}
-                    onChange={(e) =>
-                      setRepaymentForm({ ...repaymentForm, cashbook_id: e.target.value })
-                    }
-                  >
-                    <option value="">Select cashbook</option>
-                    {activeCashbooks.map((book) => (
-                      <option key={book.id} value={book.id}>
-                        {book.name} · {book.currency_code}
-                      </option>
-                    ))}
-                  </select>
+                  <SearchableSelect value={repaymentForm.cashbook_id} onChange={(value) => setRepaymentForm({ ...repaymentForm, cashbook_id: value })} options={activeCashbooks.map((book) => ({ value: String(book.id), label: `${book.name} · ${book.currency_code}` }))} placeholder="Select cashbook" />
                 </label>
                 <label>
                   <span className={labelClass}>Cash in category <span className="text-red-500 dark:text-red-400">*</span></span>

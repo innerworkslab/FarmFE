@@ -27,7 +27,6 @@ import {
   useGetCashLedgerCategoriesQuery,
   useGetConsolidatedCashbookBalancesQuery,
   useLazyGetCashbookQuery,
-  useLazyGetCashbookTransactionQuery,
   useReverseCashbookTransactionMutation,
   useUpdateCashbookMutation,
   useUpdateCashbookTransactionMutation,
@@ -95,9 +94,12 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
   const [asOfDate, setAsOfDate] = useState(today());
   const [fromDate, setFromDate] = useState(today());
   const [toDate, setToDate] = useState(today());
-  const [transactionFromDate, setTransactionFromDate] = useState("");
-  const [transactionToDate, setTransactionToDate] = useState("");
-  const [appliedTransactionDates, setAppliedTransactionDates] = useState({ from: "", to: "" });
+  const [transactionFromDate, setTransactionFromDate] = useState(today());
+  const [transactionToDate, setTransactionToDate] = useState(today());
+  const [appliedTransactionDates, setAppliedTransactionDates] = useState(() => ({
+    from: today(),
+    to: today(),
+  }));
   const [formKind, setFormKind] = useState<FormKind>(null);
   const [editingCashbook, setEditingCashbook] = useState<Cashbook | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<CashbookTransaction | null>(null);
@@ -175,7 +177,6 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
   const [reverseTransaction] = useReverseCashbookTransactionMutation();
   const [cancelTransaction] = useCancelManualTransactionMutation();
   const [fetchCashbook] = useLazyGetCashbookQuery();
-  const [fetchTransaction] = useLazyGetCashbookTransactionQuery();
 
   const closeForm = () => {
     setFormKind(null);
@@ -450,6 +451,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
                 <DatePicker
                   id="cashbook-transaction-from-date"
                   value={transactionFromDate}
+                  static={false}
                   onChange={(_, date) => {
                     setTransactionFromDate(date);
                     setAppliedTransactionDates((current) => ({ ...current, from: date }));
@@ -460,6 +462,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
                 <DatePicker
                   id="cashbook-transaction-to-date"
                   value={transactionToDate}
+                  static={false}
                   onChange={(_, date) => {
                     setTransactionToDate(date);
                     setAppliedTransactionDates((current) => ({ ...current, to: date }));
@@ -518,18 +521,11 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
                             <TableCell className="whitespace-nowrap px-4 py-4 text-right text-sm tabular-nums text-gray-700 dark:text-gray-200">{ledgerEntry ? money(ledgerEntry.running_balance, item.cashbook?.currency_code || transactionCashbook?.currency_code) : "—"}</TableCell>
                             <TableCell className="px-4 py-3">
                               <div className="flex items-center gap-1">
-                                <TableActionButton
-                                  label="View"
-                                  tone="neutral"
-                                  icon={<Eye size={14} />}
-                                  onClick={() => void fetchTransaction(item.id).unwrap().then(setDetail).catch(notifyError)}
-                                />
                                 {item.status === "draft" && <>
                                   <TableActionButton label="Edit draft" tone="neutral" icon={<BookOpen size={14} />} onClick={() => openTransaction(item)} />
                                   <TableActionButton label="Confirm" tone="green" icon={<ArrowDownLeft size={14} />} onClick={() => runAction(() => confirmTransaction(item.id).unwrap(), "Transaction confirmed.")} />
                                 </>}
                                 {item.status === "draft" && (item.source_type === "manual" || !item.source_type) && <TableActionButton label="Cancel draft" tone="red" icon={<RotateCcw size={14} />} onClick={() => { setEditingTransaction(item); setReason(""); setFormKind("cancel"); }} />}
-                                {item.status === "confirmed" && <TableActionButton label="Reverse" tone="red" icon={<RotateCcw size={14} />} onClick={() => { setEditingTransaction(item); setReason(""); setFormKind("reverse"); }} />}
                               </div>
                             </TableCell>
                           </TableRow>
