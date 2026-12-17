@@ -348,7 +348,7 @@ export const cashbookApiSlice = farmApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["cashbookTransactions"],
+      invalidatesTags: ["cashbookTransactions", "cashbooks", "cashbookLedger", "cashbookReports"],
     }),
     getCashbookTransaction: builder.query<
       CashbookSingleResponse<CashbookTransaction>,

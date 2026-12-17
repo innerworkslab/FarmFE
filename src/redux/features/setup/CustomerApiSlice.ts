@@ -41,6 +41,24 @@ export interface CustomerListResponse {
   };
 }
 
+export interface CustomerReceivableAccount {
+  id: number;
+  code: string;
+  name: string;
+  status: string;
+  currency_code: string | null;
+  total_invoiced: string | null;
+  total_paid: string | null;
+  balance: string | null;
+  total_credit: string | null;
+  available_credit: string | null;
+  balances: { currency_code: string; total_invoiced: string; total_paid: string; opening_balance: string; balance: string }[];
+}
+
+export interface CustomerReceivableAccountsResponse extends CustomerListResponse {
+  data: CustomerReceivableAccount[];
+}
+
 export interface SingleCustomerResponse {
   data: Customer;
   message?: string;
@@ -158,7 +176,17 @@ export const customerApiSlice = farmApi.injectEndpoints({
       providesTags: ["myanmarTownships"],
     }),
     getCustomerReceivables: builder.query<CustomerReceivablesResponse, number>({
-      query: (id) => `setup/customers/${id}/receivables`,
+      query: (id) => `financial/customer-receivables/${id}`,
+      providesTags: ["customers", "sales", "financialFinal"],
+    }),
+    getCustomerReceivableAccounts: builder.query<CustomerReceivableAccountsResponse, { page?: number; per_page?: number; search?: string } | void>({
+      query: (params) => {
+        const query = new URLSearchParams();
+        if (params?.page) query.set("page", String(params.page));
+        if (params?.per_page) query.set("per_page", String(params.per_page));
+        if (params?.search) query.set("search", params.search);
+        return `financial/customer-receivables${query.size ? `?${query.toString()}` : ""}`;
+      },
       providesTags: ["customers", "sales", "financialFinal"],
     }),
     getCustomerReceivableInvoices: builder.query<CustomerReceivableInvoiceListResponse, { id: number; search?: string; per_page?: number }>({
@@ -166,15 +194,15 @@ export const customerApiSlice = farmApi.injectEndpoints({
         const query = new URLSearchParams();
         if (params.search) query.set("search", params.search);
         if (params.per_page) query.set("per_page", String(params.per_page));
-        return `setup/customers/${id}/receivables/open-invoices${query.size ? `?${query.toString()}` : ""}`;
+        return `financial/customer-receivables/${id}/open-invoices${query.size ? `?${query.toString()}` : ""}`;
       },
       providesTags: ["customers", "sales"],
     }),
     settleCustomerReceivableInvoice: builder.mutation<
       { data: CustomerReceivableSettlement },
-      { id: number; body: { cashbook_id: number; cash_category_id: number; amount: number; idempotency_key: string } }
+      { id: number; body: { cashbook_id: number; cash_category_id: number; amount: number; settlement_date: string; remark?: string; idempotency_key: string } }
     >({
-      query: ({ id, body }) => ({ url: `setup/customers/${id}/receivables/settlements`, method: "POST", body }),
+      query: ({ id, body }) => ({ url: `financial/customer-receivables/${id}/settlements`, method: "POST", body }),
       invalidatesTags: ["customers", "sales", "cashbooks", "cashbookTransactions", "cashbookLedger", "cashbookReports"],
     }),
     reverseCustomerReceivableSettlement: builder.mutation<
@@ -182,7 +210,7 @@ export const customerApiSlice = farmApi.injectEndpoints({
       { id: number; settlementId: number; reason: string }
     >({
       query: ({ id, settlementId, reason }) => ({
-        url: `setup/customers/${id}/receivables/settlements/${settlementId}/reverse`,
+        url: `financial/customer-receivables/${id}/settlements/${settlementId}/reverse`,
         method: "POST",
         body: { reason },
       }),
@@ -193,7 +221,7 @@ export const customerApiSlice = farmApi.injectEndpoints({
       { id: number; body: LedgerAdjustmentPayload }
     >({
       query: ({ id, body }) => ({
-        url: `setup/customers/${id}/receivables/adjustments`,
+        url: `financial/customer-receivables/${id}/adjustments`,
         method: "POST",
         body,
       }),
@@ -265,6 +293,7 @@ export const {
   useGetMyanmarDivisionsQuery,
   useGetMyanmarTownshipsQuery,
   useGetCustomerReceivablesQuery,
+  useGetCustomerReceivableAccountsQuery,
   useGetCustomerReceivableInvoicesQuery,
   useSettleCustomerReceivableInvoiceMutation,
   useReverseCustomerReceivableSettlementMutation,

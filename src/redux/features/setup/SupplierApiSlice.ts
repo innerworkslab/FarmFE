@@ -46,6 +46,20 @@ export interface SingleSupplierResponse {
   data: Supplier;
 }
 
+export interface SupplierAccountSettlement {
+  id: number;
+  account_type: "supplier" | string;
+  account_id: number;
+  branch_id: number;
+  cashbook_id: number;
+  currency_code: string;
+  amount: string;
+  business_date: string;
+  state: "confirmed" | "reversed" | string;
+  reversal_reason?: string | null;
+  allocations: { id: number; target_type: "invoice" | "account" | string; target_id: number | null; amount: string }[];
+}
+
 export interface CreateSupplierPayload {
   code?: string;
   name: string;
@@ -83,15 +97,33 @@ export const supplierApiSlice = farmApi.injectEndpoints({
       { id: number; body: LedgerAdjustmentPayload }
     >({
       query: ({ id, body }) => ({
-        url: `setup/suppliers/${id}/payables/adjustments`,
+        url: `financial/supplier-payables/${id}/adjustments`,
         method: "POST",
         body,
       }),
       invalidatesTags: ["suppliers", "financialFinal"],
     }),
     getSupplierPayables: builder.query<{ data: { supplier_id: number; entries: { id: number; branch_id: number; entry_type: string; amount: string; currency_code: string; business_date: string; reference: string }[]; balances: { currency_code: string; opening_balance: string; invoice_amount: string; paid_amount: string; outstanding_amount: string }[] } }, number>({
-      query: (id) => `setup/suppliers/${id}/payables`,
+      query: (id) => `financial/supplier-payables/${id}`,
       providesTags: ["suppliers", "purchaseInvoices", "financialFinal"],
+    }),
+    getSupplierPayableAccounts: builder.query<{ data: { id: number; code: string; name: string; status: string; currency_code: string | null; total_invoiced: string | null; total_paid: string | null; balance: string | null; total_credit: string | null; available_credit: string | null; balances: { currency_code: string; total_invoiced: string; total_paid: string; opening_balance: string; balance: string }[] }[]; meta?: SupplierListResponse["meta"] }, { page?: number; per_page?: number; search?: string } | void>({
+      query: (params) => {
+        const query = new URLSearchParams();
+        if (params?.page) query.set("page", String(params.page));
+        if (params?.per_page) query.set("per_page", String(params.per_page));
+        if (params?.search) query.set("search", params.search);
+        return `financial/supplier-payables${query.size ? `?${query.toString()}` : ""}`;
+      },
+      providesTags: ["suppliers", "purchaseInvoices", "financialFinal"],
+    }),
+    settleSupplierPayable: builder.mutation<{ data: SupplierAccountSettlement }, { id: number; body: { cashbook_id: number; amount: number; settlement_date: string; remark?: string; idempotency_key: string } }>({
+      query: ({ id, body }) => ({ url: `financial/supplier-payables/${id}/settlements`, method: "POST", body }),
+      invalidatesTags: ["suppliers", "purchaseInvoices", "financialFinal", "cashbooks", "cashbookTransactions", "cashbookLedger", "cashbookReports"],
+    }),
+    reverseSupplierPayableSettlement: builder.mutation<{ data: SupplierAccountSettlement }, { id: number; settlementId: number; reason: string }>({
+      query: ({ id, settlementId, reason }) => ({ url: `financial/supplier-payables/${id}/settlements/${settlementId}/reverse`, method: "POST", body: { reason } }),
+      invalidatesTags: ["suppliers", "purchaseInvoices", "financialFinal", "cashbooks", "cashbookTransactions", "cashbookLedger", "cashbookReports"],
     }),
     getSuppliers: builder.query<
       SupplierListResponse,
@@ -155,6 +187,9 @@ export const supplierApiSlice = farmApi.injectEndpoints({
 export const {
   useCreateSupplierPayableAdjustmentMutation,
   useGetSupplierPayablesQuery,
+  useGetSupplierPayableAccountsQuery,
+  useSettleSupplierPayableMutation,
+  useReverseSupplierPayableSettlementMutation,
   useGetSuppliersQuery,
   useGetSupplierQuery,
   useCreateSupplierMutation,

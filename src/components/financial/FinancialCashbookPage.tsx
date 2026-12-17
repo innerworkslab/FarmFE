@@ -2,10 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDownLeft, BookOpen, Eye, Plus, RotateCcw, Wallet } from "lucide-react";
+import { BookOpen, Eye, Plus, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import Button from "@/components/ui/button/Button";
 import DatePicker from "@/components/form/date-picker";
+import SearchableSelect from "@/components/form/SearchableSelect";
+import { useCheckPermission } from "@/hooks/useCheckPermissions";
 import { Modal } from "@/components/ui/modal";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import TableActionButton from "@/components/ui/table/TableActionButton";
@@ -16,9 +18,9 @@ import { useGetBranchesQuery } from "@/redux/features/setup/BranchApiSlice";
 import {
   Cashbook,
   CashbookTransaction,
-  useConfirmCashbookTransactionMutation,
   useCreateCashbookMutation,
   useCreateCashbookTransactionMutation,
+  useCreateCashLedgerCategoryMutation,
   useDeactivateCashbookMutation,
   useGetCashbookDailySummaryQuery,
   useGetCashbookLedgerQuery,
@@ -87,6 +89,8 @@ const inputClass =
 const labelClass = "mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300";
 
 export default function FinancialCashbookPage({ section = "cashbooks" }: { section?: Tab }) {
+  const canCreateTransactions = useCheckPermission("financial.transactions.create");
+  const canConfirmTransactions = useCheckPermission("financial.transactions.confirm");
   const router = useRouter();
   const searchParams = useSearchParams();
   const tab = section;
@@ -105,8 +109,11 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
   const [editingTransaction, setEditingTransaction] = useState<CashbookTransaction | null>(null);
   const [detail, setDetail] = useState<unknown>(null);
   const [reason, setReason] = useState("");
+  const [showCategoryForm, setShowCategoryForm] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [cashbookForm, setCashbookForm] = useState<CashbookForm>(emptyCashbook);
   const [transactionForm, setTransactionForm] = useState<TransactionForm>(emptyTransaction);
+  const [createCashLedgerCategory, { isLoading: isCreatingCategory }] = useCreateCashLedgerCategoryMutation();
   const cashbookIdFromUrl = searchParams.get("cashbook_id") || "";
 
   useEffect(() => {
@@ -173,7 +180,6 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
   const [deactivateCashbook] = useDeactivateCashbookMutation();
   const [createTransaction, createTransactionState] = useCreateCashbookTransactionMutation();
   const [updateTransaction, updateTransactionState] = useUpdateCashbookTransactionMutation();
-  const [confirmTransaction] = useConfirmCashbookTransactionMutation();
   const [reverseTransaction] = useReverseCashbookTransactionMutation();
   const [cancelTransaction] = useCancelManualTransactionMutation();
   const [fetchCashbook] = useLazyGetCashbookQuery();
@@ -277,7 +283,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
             },
           }).unwrap();
         else await createTransaction(body).unwrap();
-        toast.success(editingTransaction ? "Draft updated." : "Transaction draft created.");
+        toast.success(editingTransaction ? "Draft updated." : "Transaction posted and confirmed.");
       }
       closeForm();
     } catch (error) {
@@ -294,6 +300,26 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
       return false;
     }
   };
+  const addTransactionCategory = async () => {
+    const name = newCategoryName.trim();
+    if (!name) {
+      toast.error("Enter a category name.");
+      return;
+    }
+    try {
+      const response = await createCashLedgerCategory({
+        name,
+        direction: transactionForm.direction as "in" | "out",
+        report_treatment: transactionForm.direction === "in" ? "income" : "expense",
+      }).unwrap();
+      setTransactionForm((current) => ({ ...current, category_id: String(response.data.id) }));
+      setNewCategoryName("");
+      setShowCategoryForm(false);
+      toast.success("Category added.");
+    } catch (error) {
+      notifyError(error);
+    }
+  };
   const currentBranch = (item: Cashbook) =>
     item.branch?.name ||
     branches.find((branch) => branch.id === item.branch_id)?.name ||
@@ -307,7 +333,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
   };
   const pageDescription: Record<Tab, string> = {
     cashbooks: "Set up and manage branch cash and bank accounts.",
-    transactions: "Create transaction drafts, confirm activity, and reverse posted entries.",
+    transactions: "Post transactions, review activity, and reverse posted entries.",
     ledger: "Review posted entries and running balances for a cashbook.",
     "daily-summary":
       "Review opening balance, money in, money out, and closing balance for a date range.",
@@ -438,13 +464,6 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
 
       {tab === "transactions" && (
         <section className="space-y-3">
-          <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className="text-sm text-gray-500">Opening balance</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-gray-900 dark:text-white">
-              {money(transactionCashbook?.opening_balance, transactionCashbook?.currency_code)}
-            </p>
-          </div>
-
           <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
             <div className="flex flex-wrap items-end gap-3 p-4">
               <Field label="From date">
@@ -479,9 +498,15 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
               >
                 Clear dates
               </Button>
-              <Button className="ml-auto" startIcon={<Plus size={16} />} onClick={() => openTransaction()}>
+              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 dark:border-gray-800 dark:bg-white/[0.03]">
+                <p className="text-xs text-gray-500">Opening balance</p>
+                <p className="font-semibold tabular-nums text-gray-900 dark:text-white">
+                  {money(transactionCashbook?.opening_balance, transactionCashbook?.currency_code)}
+                </p>
+              </div>
+              {canCreateTransactions && canConfirmTransactions && <Button className="ml-auto" startIcon={<Plus size={16} />} onClick={() => openTransaction()}>
                 Add transaction
-              </Button>
+              </Button>}
             </div>
 
             <div className="border-t border-gray-200 dark:border-gray-800">
@@ -499,7 +524,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        {["ID", "Transaction date", "Remark", "Cashbook", "Type", "Amount", "Reference", "Balance after", "Actions"].map((head) => (
+                        {["ID", "Transaction date", "Remark", "Cashbook", "Type", "Amount", "Reference", "Balance after"].map((head) => (
                           <TableCell key={head} isHeader className={`whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 ${["Amount", "Balance after"].includes(head) ? "text-right" : ""}`}>
                             {head}
                           </TableCell>
@@ -507,30 +532,39 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(transactionsResponse?.data ?? []).map((item) => {
-                        const ledgerEntry = ledgerResponse?.data.find((entry) => entry.cashbook_transaction_id === item.id);
+                      {(() => {
+                        let previousBalance: number | null = null;
+                        return (transactionsResponse?.data ?? []).map((item, index) => {
+                        const ledgerEntry = ledgerResponse?.data.find((entry) =>
+                          (item.ledger_entry_id != null && String(entry.id) === String(item.ledger_entry_id)) ||
+                          (entry.cashbook_transaction_id != null && String(entry.cashbook_transaction_id) === String(item.id)) ||
+                          (!!item.reference && entry.reference === item.reference)
+                        );
+                        const apiBalance = ledgerEntry ? Number(ledgerEntry.running_balance) : Number.NaN;
+                        if (Number.isFinite(apiBalance)) {
+                          previousBalance = apiBalance;
+                        } else if (previousBalance !== null) {
+                          const value = Number(item.amount);
+                          previousBalance += item.direction === "in" ? value : -value;
+                        }
                         return (
                           <TableRow key={item.id}>
-                            <TableCell className="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{item.id}</TableCell>
+                            <TableCell className="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{index + 1}</TableCell>
                             <TableCell className="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{formatReadableDate(item.business_date)}</TableCell>
                             <TableCell className="min-w-48 px-4 py-4 text-sm text-gray-700 dark:text-gray-200">{item.description || "—"}</TableCell>
                             <TableCell className="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{item.cashbook?.name || transactionCashbook?.name || `#${item.cashbook_id}`}</TableCell>
-                            <TableCell className="px-4 py-4 text-sm capitalize text-gray-700 dark:text-gray-200">{item.direction === "in" ? "Income" : "Expense"}</TableCell>
-                            <TableCell className={`whitespace-nowrap px-4 py-4 text-right text-sm tabular-nums ${item.direction === "in" ? "text-emerald-700 dark:text-emerald-400" : "text-gray-800 dark:text-gray-200"}`}>{money(item.amount, item.cashbook?.currency_code || transactionCashbook?.currency_code)}</TableCell>
-                            <TableCell className="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{item.reference || item.external_reference || "—"}</TableCell>
-                            <TableCell className="whitespace-nowrap px-4 py-4 text-right text-sm tabular-nums text-gray-700 dark:text-gray-200">{ledgerEntry ? money(ledgerEntry.running_balance, item.cashbook?.currency_code || transactionCashbook?.currency_code) : "—"}</TableCell>
-                            <TableCell className="px-4 py-3">
-                              <div className="flex items-center gap-1">
-                                {item.status === "draft" && <>
-                                  <TableActionButton label="Edit draft" tone="neutral" icon={<BookOpen size={14} />} onClick={() => openTransaction(item)} />
-                                  <TableActionButton label="Confirm" tone="green" icon={<ArrowDownLeft size={14} />} onClick={() => runAction(() => confirmTransaction(item.id).unwrap(), "Transaction confirmed.")} />
-                                </>}
-                                {item.status === "draft" && (item.source_type === "manual" || !item.source_type) && <TableActionButton label="Cancel draft" tone="red" icon={<RotateCcw size={14} />} onClick={() => { setEditingTransaction(item); setReason(""); setFormKind("cancel"); }} />}
-                              </div>
+                            <TableCell className="px-4 py-4 text-sm">
+                              <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${item.direction === "in" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" : "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300"}`}>
+                                {item.direction === "in" ? "Income" : "Expense"}
+                              </span>
                             </TableCell>
+                            <TableCell className={`whitespace-nowrap px-4 py-4 text-right text-sm tabular-nums ${item.direction === "in" ? "text-emerald-700 dark:text-emerald-400" : "text-gray-800 dark:text-gray-200"}`}>{money(item.amount)}</TableCell>
+                            <TableCell className="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{item.reference || item.external_reference || "—"}</TableCell>
+                            <TableCell className="whitespace-nowrap px-4 py-4 text-right text-sm tabular-nums text-gray-700 dark:text-gray-200">{previousBalance !== null ? money(previousBalance) : "—"}</TableCell>
                           </TableRow>
                         );
-                      })}
+                      });
+                    })()}
                     </TableBody>
                   </Table>
                 </div>
@@ -796,11 +830,13 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
                   : "Create cashbook"
                 : editingTransaction
                   ? "Edit transaction draft"
-                  : "Create transaction draft"}
+                  : "Create transaction"}
             </h2>
             <p className="mt-1 text-sm text-gray-500">
               {formKind === "transaction"
-                ? "Draft transactions do not affect balances until confirmed. An idempotency key is generated automatically."
+                ? editingTransaction
+                  ? "Draft transactions do not affect balances until confirmed."
+                  : "Transactions are posted and confirmed immediately. An idempotency key is generated automatically."
                 : "Cashbook details and opening balance."}
             </p>
           </div>
@@ -896,20 +932,15 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Cashbook" required>
-                <select
-                  required
-                  className={inputClass}
+                <SearchableSelect
                   value={transactionForm.cashbook_id}
-                  onChange={(event) =>
-                    setTransactionForm({ ...transactionForm, cashbook_id: event.target.value })
-                  }
-                >
-                  {activeCashbooks.map((book) => (
-                    <option key={book.id} value={book.id}>
-                      {book.name} · {book.currency_code}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setTransactionForm({ ...transactionForm, cashbook_id: value })}
+                  options={activeCashbooks.map((book) => ({ value: String(book.id), label: `${book.name} · ${book.currency_code}` }))}
+                  placeholder="Select cashbook"
+                  searchPlaceholder="Search cashbooks"
+                  portalMenu
+                  required
+                />
               </Field>
               <Field label="Business date" required>
                 <DatePicker
@@ -937,23 +968,58 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
                   <option value="out">Money out</option>
                 </select>
               </Field>
-              <Field label="Category" required>
-                <select
-                  required
-                  className={inputClass}
-                  value={transactionForm.category_id}
-                  onChange={(event) =>
-                    setTransactionForm({ ...transactionForm, category_id: event.target.value })
-                  }
-                >
-                  <option value="">Select a category</option>
-                  {activeCategories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              <div>
+                <div className="flex items-end gap-2">
+                  <Field label="Category" required className="min-w-0 flex-1">
+                    <SearchableSelect
+                      value={transactionForm.category_id}
+                      onChange={(value) => setTransactionForm({ ...transactionForm, category_id: value })}
+                      options={activeCategories.map((category) => ({ value: String(category.id), label: category.name }))}
+                      placeholder="Select a category"
+                      searchPlaceholder="Search categories"
+                      portalMenu
+                      required
+                    />
+                  </Field>
+                  <button
+                    type="button"
+                    aria-label="Add category"
+                    title="Add category"
+                    onClick={() => setShowCategoryForm((shown) => !shown)}
+                    className="mb-px flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
+                  >
+                    <Plus size={18} />
+                  </button>
+                </div>
+                {showCategoryForm && (
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      autoFocus
+                      className={inputClass}
+                      value={newCategoryName}
+                      onChange={(event) => setNewCategoryName(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void addTransactionCategory();
+                        }
+                      }}
+                      placeholder="New category name"
+                      aria-label="New category name"
+                    />
+                    <Button
+                      type="button"
+                      disabled={isCreatingCategory || !newCategoryName.trim()}
+                      onClick={() => void addTransactionCategory()}
+                    >
+                      {isCreatingCategory ? "Adding…" : "Add"}
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => { setShowCategoryForm(false); setNewCategoryName(""); }}>
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
               <Field label="Amount" required>
                 <input
                   required
@@ -1004,7 +1070,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
                 updateTransactionState.isLoading
               }
             >
-              Save
+              {formKind === "transaction" && !editingTransaction ? "Post transaction" : "Save"}
             </Button>
           </div>
         </form>
@@ -1222,13 +1288,15 @@ function Field({
   label,
   required,
   children,
+  className = "",
 }: {
   label: string;
   required?: boolean;
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <label className="block">
+    <label className={`block ${className}`}>
       <span className={labelClass}>
         {label}
         {required && <span className="text-red-500 dark:text-red-400"> *</span>}

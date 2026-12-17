@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useGetCashbooksQuery } from "@/redux/features/financial/CashbookApiSlice";
+import { useCheckPermission } from "@/hooks/useCheckPermissions";
 import {
   LayoutDashboard,
   UserCheck,
@@ -43,6 +44,7 @@ type SetupChild = {
   name: string;
   path: string;
   icon: React.ReactNode;
+  permission?: string;
 };
 
 type NavGroup = {
@@ -56,6 +58,8 @@ const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const canViewReceivables = useCheckPermission("financial.receivables.view");
+  const canViewPayables = useCheckPermission("financial.payables.view");
   const { data: cashbooksResponse } = useGetCashbooksQuery({ per_page: 100 });
   const sidebarCashbooks = (cashbooksResponse?.data ?? []).filter((cashbook) => cashbook.status === "active");
   const currentTab = searchParams.get("tab");
@@ -262,10 +266,10 @@ const AppSidebar: React.FC = () => {
         icon: <Database size={20} />,
         children: [
           { name: "Customers", path: "/setup/customers", icon: <ShoppingCart size={14} /> },
-          { name: "Customer AR", path: "/setup/customer-ar", icon: <BookOpen size={14} /> },
+          ...(canViewReceivables ? [{ name: "Customer AR", path: "/setup/customer-ar", icon: <BookOpen size={14} /> }] : []),
           { name: "Staff", path: "/setup/staff", icon: <Users size={14} /> },
           { name: "Suppliers", path: "/setup/suppliers", icon: <Truck size={14} /> },
-          { name: "Supplier AP", path: "/setup/supplier-ap", icon: <BookOpen size={14} /> },
+          ...(canViewPayables ? [{ name: "Supplier AP", path: "/setup/supplier-ap", icon: <BookOpen size={14} /> }] : []),
           { name: "UOMs", path: "/setup/uoms", icon: <Ruler size={14} /> },
           { name: "Foods", path: "/setup/foods", icon: <Wheat size={14} /> },
           { name: "Medicines", path: "/setup/medicines", icon: <Pill size={14} /> },
@@ -279,12 +283,7 @@ const AppSidebar: React.FC = () => {
         ],
       },
     ],
-    []
-  );
-
-  const bottomNavItems: NavItem[] = useMemo(
-    () => [{ icon: <Settings size={20} />, name: "Profile Settings", path: "/profile" }],
-    []
+    [canViewReceivables, canViewPayables]
   );
 
   const isActive = useCallback(
@@ -599,25 +598,6 @@ const AppSidebar: React.FC = () => {
           })}
         </nav>
 
-        <div className="pt-4 border-t border-gray-100 dark:border-gray-800">
-          {bottomNavItems.map((item) => {
-            const active = isActive(item.path);
-            return (
-              <Link key={item.name} href={item.path} className={linkClass(active)}>
-                <span
-                  className={
-                    active
-                      ? "text-[#15803d] dark:text-emerald-400"
-                      : "text-gray-500 dark:text-gray-400"
-                  }
-                >
-                  {item.icon}
-                </span>
-                {showLabels && <span className="truncate">{item.name}</span>}
-              </Link>
-            );
-          })}
-        </div>
       </div>
     </aside>
   );

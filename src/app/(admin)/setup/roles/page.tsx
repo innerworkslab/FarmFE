@@ -152,6 +152,14 @@ const CANONICAL_PERMISSIONS: { key: string; label: string; group: string }[] = [
   { key: "sales.manage", label: "Manage Sales", group: "Operations & Business" },
   { key: "financial.view", label: "View Financial Section", group: "Operations & Business" },
   { key: "financial.manage", label: "Manage Financials", group: "Operations & Business" },
+  { key: "financial.receivables.view", label: "View Customer Receivables", group: "Financial Accounts: Receivables" },
+  { key: "financial.receivables.settle", label: "Record Customer Receivable Payments", group: "Financial Accounts: Receivables" },
+  { key: "financial.receivables.adjust", label: "Adjust Customer Receivables", group: "Financial Accounts: Receivables" },
+  { key: "financial.receivables.reverse", label: "Reverse Customer Settlements", group: "Financial Accounts: Receivables" },
+  { key: "financial.payables.view", label: "View Supplier Payables", group: "Financial Accounts: Payables" },
+  { key: "financial.payables.settle", label: "Record Supplier Payable Payments", group: "Financial Accounts: Payables" },
+  { key: "financial.payables.adjust", label: "Adjust Supplier Payables", group: "Financial Accounts: Payables" },
+  { key: "financial.payables.reverse", label: "Reverse Supplier Settlements", group: "Financial Accounts: Payables" },
 ];
 
 function formatPermissionLabel(key: string): string {

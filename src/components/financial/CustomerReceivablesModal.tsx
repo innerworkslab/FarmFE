@@ -7,11 +7,14 @@ import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import SearchableSelect from "@/components/form/SearchableSelect";
+import DatePicker from "@/components/form/date-picker";
+import { useCheckPermission } from "@/hooks/useCheckPermissions";
 import { Customer, CustomerReceivableSettlement, useGetCustomerReceivablesQuery, useGetCustomerReceivableInvoicesQuery, useSettleCustomerReceivableInvoiceMutation, useReverseCustomerReceivableSettlementMutation } from "@/redux/features/setup/CustomerApiSlice";
 import { useGetCashbooksQuery, useGetCashLedgerCategoriesQuery } from "@/redux/features/financial/CashbookApiSlice";
 import { formatReadableDate } from "@/lib/dateFormat";
 
 const input = "h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm outline-none focus:border-green-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
+const today = () => new Date().toLocaleDateString("en-CA");
 
 const amount = (value: string | number) =>
   Number(value).toLocaleString("en-US", {
@@ -25,17 +28,22 @@ export default function CustomerReceivablesModal({
   startWithPayment = false,
   onClose,
   onAdjust,
+  canAdjust = true,
 }: {
   customer?: Customer;
   customers?: Customer[];
   startWithPayment?: boolean;
   onClose: () => void;
   onAdjust: () => void;
+  canAdjust?: boolean;
 }) {
+  const canReverse = useCheckPermission("financial.receivables.reverse");
   const [selectedCustomerId, setSelectedCustomerId] = useState(customer ? String(customer.id) : "");
   const activeCustomer = customers.find((item) => String(item.id) === selectedCustomerId) || customer;
   const [paymentMode] = useState(startWithPayment);
   const [paymentAmount, setPaymentAmount] = useState("");
+  const [settlementDate, setSettlementDate] = useState(today);
+  const [remark, setRemark] = useState("");
   const [cashbookId, setCashbookId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [postedSettlements, setPostedSettlements] = useState<CustomerReceivableSettlement[]>([]);
@@ -73,13 +81,13 @@ export default function CustomerReceivablesModal({
       return;
     }
     const amountValue = Number(paymentAmount);
-    if (!cashbookId || !categoryId || !Number.isFinite(amountValue) || amountValue <= 0) {
-      toast.error("Enter a positive amount and select a cashbook and cash-in category.");
+    if (!settlementDate || !cashbookId || !categoryId || !Number.isFinite(amountValue) || amountValue <= 0) {
+      toast.error("Choose a settlement date, enter a positive amount, and select a cashbook and cash-in category.");
       return;
     }
     setSettling(true);
     try {
-      const response = await settleInvoice({ id: activeCustomer.id, body: { cashbook_id: Number(cashbookId), cash_category_id: Number(categoryId), amount: amountValue, idempotency_key: crypto.randomUUID() } }).unwrap();
+      const response = await settleInvoice({ id: activeCustomer.id, body: { cashbook_id: Number(cashbookId), cash_category_id: Number(categoryId), amount: amountValue, settlement_date: settlementDate, remark: remark.trim() || undefined, idempotency_key: crypto.randomUUID() } }).unwrap();
       setPostedSettlements((current) => [response.data, ...current.filter((item) => item.id !== response.data.id)]);
       toast.success("Customer payment recorded and allocated to outstanding balances.");
       setPaymentAmount("");
@@ -128,7 +136,7 @@ export default function CustomerReceivablesModal({
           </div>
         </div>
         <div className="max-h-[65vh] space-y-6 overflow-y-auto pr-1">
-          {paymentMode && <form id="customer-ar-payment-form" onSubmit={submitSettlement} className="space-y-4"><div><h4 className="text-sm font-semibold text-gray-900 dark:text-white">Customer payment</h4></div><div className="grid gap-3 sm:grid-cols-2">{!customer && <label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Customer</span><SearchableSelect value={selectedCustomerId} onChange={(value) => { setSelectedCustomerId(value); setPaymentAmount(""); didPrefillAmount.current = false; }} portalMenu options={customers.filter((item) => item.status === "active").map((item) => ({ value: String(item.id), label: `${item.name} · ${item.code}` }))} placeholder="Select customer" searchPlaceholder="Search customers"/></label>}<label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Amount</span><input className={input} type="number" min="0.01" step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)}/></label><label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Cashbook</span><SearchableSelect value={cashbookId} onChange={setCashbookId} portalMenu options={matchingCashbooks.map((book) => ({ value: String(book.id), label: `${book.name} · ${book.currency_code} · ${book.branch?.name || `Branch #${book.branch_id}`}` }))} placeholder="Select cashbook" searchPlaceholder="Search cashbooks"/></label><label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Cash-in category</span><SearchableSelect value={categoryId} onChange={setCategoryId} portalMenu options={categories.map((category) => ({ value: String(category.id), label: category.name }))} placeholder="Select category" searchPlaceholder="Search categories"/></label></div>{!matchingCashbooks.length && <p className="text-xs text-red-600">No active cashbooks are available.</p>}</form>}
+          {paymentMode && <form id="customer-ar-payment-form" onSubmit={submitSettlement} className="space-y-4"><div><h4 className="text-sm font-semibold text-gray-900 dark:text-white">Customer payment</h4></div><div className="grid gap-3 sm:grid-cols-2"><label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Settlement date</span><DatePicker id="customer-ar-settlement-date" value={settlementDate} onChange={(_, value) => setSettlementDate(value)} static={false} required/></label>{!customer && <label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Customer</span><SearchableSelect value={selectedCustomerId} onChange={(value) => { setSelectedCustomerId(value); setPaymentAmount(""); didPrefillAmount.current = false; }} portalMenu options={customers.filter((item) => item.status === "active").map((item) => ({ value: String(item.id), label: `${item.name} · ${item.code}` }))} placeholder="Select customer" searchPlaceholder="Search customers"/></label>}<label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Amount</span><input className={input} type="number" min="0.01" step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)}/></label><label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Cashbook</span><SearchableSelect value={cashbookId} onChange={setCashbookId} portalMenu options={matchingCashbooks.map((book) => ({ value: String(book.id), label: `${book.name} · ${book.currency_code} · ${book.branch?.name || `Branch #${book.branch_id}`}` }))} placeholder="Select cashbook" searchPlaceholder="Search cashbooks"/></label><label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300"><span>Cash-in category</span><SearchableSelect value={categoryId} onChange={setCategoryId} portalMenu options={categories.map((category) => ({ value: String(category.id), label: category.name }))} placeholder="Select category" searchPlaceholder="Search categories"/></label><label className="block space-y-1 text-xs font-medium text-gray-600 dark:text-gray-300 sm:col-span-2"><span>Remark (optional)</span><textarea className={`${input} h-20 py-2`} maxLength={1000} value={remark} onChange={(event) => setRemark(event.target.value)}/></label></div>{!matchingCashbooks.length && <p className="text-xs text-red-600">No active cashbooks are available.</p>}</form>}
           {isFetching ? (
             <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-500" role="status">
               <Loader2 className="animate-spin" size={18} />
@@ -160,7 +168,7 @@ export default function CustomerReceivablesModal({
               </section>
               {!!postedSettlements.length && <section>
                 <div className="mb-3 flex items-center gap-2"><h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Settlements from this session</h3><span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-gray-800">{postedSettlements.length}</span></div>
-                <div className="space-y-3">{postedSettlements.map((settlement) => <div key={settlement.id} className="rounded-xl border border-gray-200 p-4 dark:border-gray-800"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold">Settlement #{settlement.id} · {settlement.currency_code} {amount(settlement.amount)}</p><p className="mt-1 text-xs text-gray-500">{formatReadableDate(settlement.business_date)} · {settlement.allocations.length} allocation(s) · {settlement.state}</p></div>{settlement.state === "confirmed" && <Button type="button" size="sm" variant="outline" disabled={reversing} onClick={() => setReverseDraft({ id: settlement.id, reason: "" })}>Reverse</Button>}</div>{settlement.state === "reversed" && settlement.reversal_reason && <p className="mt-2 text-xs text-gray-500">Reversal reason: {settlement.reversal_reason}</p>}{reverseDraft?.id === settlement.id && <div className="mt-3 space-y-2"><label className="block text-xs font-medium text-gray-600 dark:text-gray-300">Reversal reason<textarea className={`${input} mt-1 min-h-20 py-2`} value={reverseDraft.reason} onChange={(event) => setReverseDraft({ ...reverseDraft, reason: event.target.value })}/></label><div className="flex justify-end gap-2"><Button type="button" size="sm" variant="outline" disabled={reversing} onClick={() => setReverseDraft(null)}>Keep settlement</Button><Button type="button" size="sm" disabled={reversing || reverseDraft.reason.trim().length < 3} onClick={() => void submitReversal()}>{reversing ? "Reversing…" : "Confirm reversal"}</Button></div></div>}</div>)}</div>
+                <div className="space-y-3">{postedSettlements.map((settlement) => <div key={settlement.id} className="rounded-xl border border-gray-200 p-4 dark:border-gray-800"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold">Settlement #{settlement.id} · {settlement.currency_code} {amount(settlement.amount)}</p><p className="mt-1 text-xs text-gray-500">{formatReadableDate(settlement.business_date)} · {settlement.allocations.length} allocation(s) · {settlement.state}</p></div>{canReverse && settlement.state === "confirmed" && <Button type="button" size="sm" variant="outline" disabled={reversing} onClick={() => setReverseDraft({ id: settlement.id, reason: "" })}>Reverse</Button>}</div>{settlement.state === "reversed" && settlement.reversal_reason && <p className="mt-2 text-xs text-gray-500">Reversal reason: {settlement.reversal_reason}</p>}{canReverse && reverseDraft?.id === settlement.id && <div className="mt-3 space-y-2"><label className="block text-xs font-medium text-gray-600 dark:text-gray-300">Reversal reason<textarea className={`${input} mt-1 min-h-20 py-2`} value={reverseDraft.reason} onChange={(event) => setReverseDraft({ ...reverseDraft, reason: event.target.value })}/></label><div className="flex justify-end gap-2"><Button type="button" size="sm" variant="outline" disabled={reversing} onClick={() => setReverseDraft(null)}>Keep settlement</Button><Button type="button" size="sm" disabled={reversing || reverseDraft.reason.trim().length < 3} onClick={() => void submitReversal()}>{reversing ? "Reversing…" : "Confirm reversal"}</Button></div></div>}</div>)}</div>
               </section>}
               {!paymentMode && <section>
                 <div className="mb-3 flex items-center gap-2">
@@ -194,15 +202,17 @@ export default function CustomerReceivablesModal({
                               {formatReadableDate(entry.business_date)}
                             </TableCell>
                             <TableCell className="px-4 py-3">
-                              <span className="whitespace-nowrap rounded-md bg-gray-100 px-2 py-1 text-xs capitalize text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                              <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs capitalize ${Number(entry.amount) > 0 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" : Number(entry.amount) < 0 ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>
                                 {entry.entry_type.replace(/_/g, " ")}
                               </span>
                             </TableCell>
                             <TableCell className="min-w-[160px] break-words px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                               {entry.reference || "—"}
                             </TableCell>
-                            <TableCell className={`whitespace-nowrap px-4 py-3 text-right text-sm font-medium tabular-nums ${Number(entry.amount) < 0 ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-white"}`}>
-                              {amount(entry.amount)}
+                            <TableCell className="whitespace-nowrap px-4 py-3 text-right text-sm font-medium tabular-nums">
+                              <span className={`inline-flex min-w-[112px] justify-end rounded-full px-2.5 py-1 ${Number(entry.amount) > 0 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" : Number(entry.amount) < 0 ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>
+                                {Number(entry.amount) > 0 ? "+" : ""}{amount(entry.amount)}
+                              </span>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -235,7 +245,7 @@ export default function CustomerReceivablesModal({
           ) : (
             <>
               <Button type="button" size="sm" variant="outline" onClick={onClose}>Close</Button>
-              <Button type="button" size="sm" onClick={onAdjust}>Adjust AR <ChevronRight size={15} /></Button>
+              {canAdjust && <Button type="button" size="sm" onClick={onAdjust}>Adjust AR <ChevronRight size={15} /></Button>}
             </>
           )}
         </div>

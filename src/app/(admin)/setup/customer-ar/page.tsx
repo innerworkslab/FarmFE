@@ -12,14 +12,18 @@ import Loading from "@/components/common/Loading";
 import LedgerAdjustmentModal from "@/components/financial/LedgerAdjustmentModal";
 import CustomerReceivablesModal from "@/components/financial/CustomerReceivablesModal";
 import { Plus, ShoppingCart, SlidersHorizontal, BookOpen, ReceiptText } from "lucide-react";
+import { useCheckPermission } from "@/hooks/useCheckPermissions";
 
 export default function CustomerARPage() {
+  const canView = useCheckPermission("financial.receivables.view");
+  const canSettle = useCheckPermission("financial.receivables.settle");
+  const canAdjust = useCheckPermission("financial.receivables.adjust");
   const [receivablesCustomer, setReceivablesCustomer] = useState<Customer | null>(null);
   const [openForPayment, setOpenForPayment] = useState(false);
   const [adjustmentCustomer, setAdjustmentCustomer] = useState<Customer | null>(null);
   const [search, setSearch] = useState("");
-  const { data, isLoading } = useGetCustomersQuery({ search: search || undefined });
-  const { data: allCustomersData } = useGetCustomersQuery({ per_page: 100 });
+  const { data, isLoading } = useGetCustomersQuery({ search: search || undefined }, { skip: !canView });
+  const { data: allCustomersData } = useGetCustomersQuery({ per_page: 100 }, { skip: !canSettle });
   const customers = data?.data || [];
 
   return (
@@ -38,13 +42,13 @@ export default function CustomerARPage() {
           </p>
         </div>
 
-        <button
+        {canSettle && <button
           onClick={() => setOpenForPayment(true)}
           className="inline-flex items-center gap-2 bg-[#15803d] hover:bg-[#14532d] text-white font-medium text-sm px-4 py-2.5 rounded-lg shadow-sm transition-all"
         >
           <Plus size={18} />
           Add Payment
-        </button>
+        </button>}
       </div>
 
       {/* Filter */}
@@ -91,9 +95,9 @@ export default function CustomerARPage() {
                     <TableCell className="px-5 py-3.5 text-right tabular-nums text-gray-600 dark:text-gray-300 text-sm">{Number(item.available_credit || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
                     <TableCell className="px-5 py-3.5 text-right tabular-nums text-gray-600 dark:text-gray-300 text-sm">{(Number(item.total_credit || 0) - Number(item.available_credit || 0)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
                     <TableCell className="px-5 py-3.5 text-sm"><div className="flex flex-wrap items-center gap-1.5 min-w-[260px]">
-                      <TableActionButton label="View AR" tone="green" title="View receivable balance and invoices" onClick={() => setReceivablesCustomer(item)} icon={<BookOpen size={14} />} />
-                      <TableActionButton label="Payment" tone="green" title="Record a customer payment" onClick={() => { setOpenForPayment(true); setReceivablesCustomer(item); }} icon={<ReceiptText size={14} />} />
-                      <TableActionButton label="Adjust AR" tone="blue" title="Post a receivable balance adjustment" onClick={() => setAdjustmentCustomer(item)} icon={<SlidersHorizontal size={14} />} />
+                      {canView && <TableActionButton label="History" tone="green" title="View receivable history and invoices" onClick={() => setReceivablesCustomer(item)} icon={<BookOpen size={14} />} />}
+                      {canSettle && <TableActionButton label="Payment" tone="blue" title="Record a customer payment" onClick={() => { setOpenForPayment(true); setReceivablesCustomer(item); }} icon={<ReceiptText size={14} />} />}
+                      {canAdjust && <TableActionButton label="Adjust AR" tone="amber" title="Post a receivable balance adjustment" onClick={() => setAdjustmentCustomer(item)} icon={<SlidersHorizontal size={14} />} />}
                     </div></TableCell>
                   </TableRow>
                 ))}
@@ -108,6 +112,7 @@ export default function CustomerARPage() {
           customer={receivablesCustomer || undefined}
           customers={allCustomersData?.data || customers}
           startWithPayment={openForPayment}
+          canAdjust={canAdjust}
           onClose={() => { setReceivablesCustomer(null); setOpenForPayment(false); }}
           onAdjust={() => {
             setAdjustmentCustomer(receivablesCustomer);

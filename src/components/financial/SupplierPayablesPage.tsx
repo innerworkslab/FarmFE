@@ -1,10 +1,13 @@
 "use client";
 
-import { ArrowLeft, BookOpen, ChevronRight, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, FileText, Loader2, ReceiptText } from "lucide-react";
+import { useState } from "react";
 import Button from "@/components/ui/button/Button";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { Supplier, useGetSupplierPayablesQuery } from "@/redux/features/setup/SupplierApiSlice";
 import { formatReadableDate } from "@/lib/dateFormat";
+import SupplierPaymentModal from "@/components/financial/SupplierPaymentModal";
+import { useCheckPermission } from "@/hooks/useCheckPermissions";
 
 const amount = (value: string | number) =>
   Number(value).toLocaleString("en-US", {
@@ -21,6 +24,9 @@ export default function SupplierPayablesPage({
   onBack: () => void;
   onAdjust: () => void;
 }) {
+  const canSettle = useCheckPermission("financial.payables.settle");
+  const canAdjust = useCheckPermission("financial.payables.adjust");
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const { currentData, isFetching, isError, refetch } = useGetSupplierPayablesQuery(supplier.id);
   const entries = currentData?.data.entries || [];
   const balances = currentData?.data.balances || [];
@@ -40,9 +46,10 @@ export default function SupplierPayablesPage({
         <Button type="button" variant="outline" size="sm" onClick={onBack}>
           <ArrowLeft size={15} /> Supplier AP
         </Button>
-        <Button type="button" size="sm" onClick={onAdjust}>
-          Adjust AP <ChevronRight size={15} />
-        </Button>
+        <div className="flex gap-2">
+          {canSettle && <Button type="button" size="sm" onClick={() => setPaymentOpen(true)}><ReceiptText size={15} /> Payment</Button>}
+          {canAdjust && <Button type="button" size="sm" variant="outline" onClick={onAdjust}>Adjust AP <ChevronRight size={15} /></Button>}
+        </div>
       </div>
       <section className="rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] sm:p-8">
         <div className="mb-6 flex items-start gap-3">
@@ -149,17 +156,17 @@ export default function SupplierPayablesPage({
                               {formatReadableDate(entry.business_date)}
                             </TableCell>
                             <TableCell className="px-4 py-3">
-                              <span className="whitespace-nowrap rounded-md bg-gray-100 px-2 py-1 text-xs capitalize text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                              <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs capitalize ${Number(entry.amount) > 0 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" : Number(entry.amount) < 0 ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>
                                 {entry.entry_type.replace(/_/g, " ")}
                               </span>
                             </TableCell>
                             <TableCell className="min-w-[160px] break-words px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                               {entry.reference}
                             </TableCell>
-                            <TableCell
-                              className={`whitespace-nowrap px-4 py-3 text-right text-sm font-medium tabular-nums ${Number(entry.amount) < 0 ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-white"}`}
-                            >
-                              {amount(entry.amount)}
+                            <TableCell className="whitespace-nowrap px-4 py-3 text-right text-sm font-medium tabular-nums">
+                              <span className={`inline-flex min-w-[112px] justify-end rounded-full px-2.5 py-1 ${Number(entry.amount) > 0 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" : Number(entry.amount) < 0 ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>
+                                {Number(entry.amount) > 0 ? "+" : ""}{amount(entry.amount)}
+                              </span>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -182,6 +189,7 @@ export default function SupplierPayablesPage({
           )}
         </div>
       </section>
+      {canSettle && paymentOpen && <SupplierPaymentModal supplier={supplier} onClose={() => setPaymentOpen(false)} onComplete={() => void refetch()} />}
     </div>
   );
 }

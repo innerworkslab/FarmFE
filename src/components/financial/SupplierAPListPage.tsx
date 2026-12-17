@@ -2,23 +2,30 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BookOpen, Plus, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { BookOpen, Plus, ReceiptText, RefreshCw, SlidersHorizontal } from "lucide-react";
 import Loading from "@/components/common/Loading";
 import LedgerAdjustmentModal from "@/components/financial/LedgerAdjustmentModal";
+import SupplierPaymentModal from "@/components/financial/SupplierPaymentModal";
 import Button from "@/components/ui/button/Button";
 import TableActionButton from "@/components/ui/table/TableActionButton";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { Supplier, useGetSuppliersQuery } from "@/redux/features/setup/SupplierApiSlice";
+import { useCheckPermission } from "@/hooks/useCheckPermissions";
 
 const money = (value: string | number | null | undefined) =>
   Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function SupplierAPListPage() {
+  const canView = useCheckPermission("financial.payables.view");
+  const canSettle = useCheckPermission("financial.payables.settle");
+  const canAdjust = useCheckPermission("financial.payables.adjust");
   const router = useRouter();
   const [adjustmentSupplier, setAdjustmentSupplier] = useState<Supplier | null>(null);
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentSupplier, setPaymentSupplier] = useState<Supplier | null>(null);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(20);
-  const { currentData, isFetching, isError, refetch } = useGetSuppliersQuery({ page, per_page: perPage });
+  const { currentData, isFetching, isError, refetch } = useGetSuppliersQuery({ page, per_page: perPage }, { skip: !canView });
   const suppliers = currentData?.data || [];
   const meta = currentData?.meta;
   const currentPage = meta?.current_page || page;
@@ -34,7 +41,7 @@ export default function SupplierAPListPage() {
 
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="flex min-h-20 flex-wrap items-center justify-end gap-3 p-5">
-          <Button size="sm" onClick={() => router.push("/financial/supplier-payments")}><Plus size={15} /> Add payment</Button>
+          {canSettle && <Button size="sm" onClick={() => { setPaymentSupplier(null); setPaymentOpen(true); }}><Plus size={15} /> Add payment</Button>}
           <Button type="button" size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
             <RefreshCw size={15} className={isFetching ? "animate-spin" : ""} /> Refresh
           </Button>
@@ -80,20 +87,27 @@ export default function SupplierAPListPage() {
                       </TableCell>
                       <TableCell className="whitespace-nowrap px-5 py-4 text-sm">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <TableActionButton
-                            label="Detail"
+                          {canSettle && <TableActionButton
+                            label="Payment"
+                            tone="blue"
+                            title={`Record a payment for ${supplier.name}`}
+                            onClick={() => { setPaymentSupplier(supplier); setPaymentOpen(true); }}
+                            icon={<ReceiptText size={14} />}
+                          />}
+                          {canView && <TableActionButton
+                            label="History"
                             tone="green"
-                            title={`View ${supplier.name} payable detail`}
+                            title={`View ${supplier.name} payable history`}
                             onClick={() => router.push(`/setup/supplier-ap/${supplier.id}?from=supplier-ap`)}
                             icon={<BookOpen size={14} />}
-                          />
-                          <TableActionButton
+                          />}
+                          {canAdjust && <TableActionButton
                             label="Adjust AP"
-                            tone="blue"
+                            tone="amber"
                             title={`Adjust ${supplier.name} payable balance`}
                             onClick={() => setAdjustmentSupplier(supplier)}
                             icon={<SlidersHorizontal size={14} />}
-                          />
+                          />}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -121,13 +135,14 @@ export default function SupplierAPListPage() {
           </div>
         </div>
       </section>
-      {adjustmentSupplier && (
+      {canAdjust && adjustmentSupplier && (
         <LedgerAdjustmentModal
           kind="supplier"
           party={adjustmentSupplier}
           onClose={() => setAdjustmentSupplier(null)}
         />
       )}
+      {canSettle && paymentOpen && <SupplierPaymentModal supplier={paymentSupplier || undefined} onClose={() => { setPaymentOpen(false); setPaymentSupplier(null); }} onComplete={() => void refetch()} />}
     </div>
   );
 }
