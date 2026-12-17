@@ -1034,7 +1034,7 @@ export default function PurchasingPage() {
                         icon={<Eye size={14} />}
                       />
                       <a className="rounded border px-2 py-1 text-xs" href={`/financial/supplier-payments?branch_id=${item.branch_id}&invoice_id=${item.id}`}>AP / Pay</a>
-                      {canEditInvoice(item.status) && Number(item.paid_amount ?? 0) !== 0 && (
+                      {canEditInvoice(item.status) && (
                         <TableActionButton
                           label="Confirm"
                           tone="green"

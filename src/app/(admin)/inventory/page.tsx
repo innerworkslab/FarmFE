@@ -287,10 +287,10 @@ export default function InventoryPage() {
   const uoms = uomsData?.data || [];
   const setupInventories = inventoriesSetupData?.data || [];
   const itemOptionsByCategory = {
-    food: foodsData?.data.map(namedOption) || [],
-    medicine: medicinesData?.data.map(namedOption) || [],
-    animal: animalsData?.data.map(namedOption) || [],
-    equipment: equipmentData?.data.map(namedOption) || [],
+    food: inventoryItems.filter((item) => item.category === "food").map(namedOption),
+    medicine: inventoryItems.filter((item) => item.category === "medicine").map(namedOption),
+    animal: inventoryItems.filter((item) => item.category === "animal").map(namedOption),
+    equipment: inventoryItems.filter((item) => item.category === "equipment").map(namedOption),
   };
 
   const isMutating =
@@ -409,27 +409,9 @@ export default function InventoryPage() {
     const id = Number(itemId);
     const inventoryItem = inventoryItems.find((item) => item.id === id && (!category || item.category === category));
     if (inventoryItem) return `${inventoryItem.name} (${inventoryItem.code})`;
-    if (category === "food") {
-      const food = foodsData?.data.find((f) => f.id === id);
-      return food ? `${food.name} (${food.code})` : "-";
-    }
-    if (category === "medicine") {
-      const med = medicinesData?.data.find((m) => m.id === id);
-      return med ? `${med.name} (${med.code})` : "-";
-    }
-    if (category === "animal") {
-      const animal = animalsData?.data.find((a) => a.id === id);
-      return animal ? `${animal.name} (${animal.code})` : "-";
-    }
-    if (category === "equipment") {
-      const eq = equipmentData?.data.find((e) => e.id === id);
-      return eq ? `${eq.name} (${eq.code})` : `Equipment #${id}`;
-    }
-    const food = foodsData?.data.find((f) => f.id === id);
-    if (food) return `${food.name} (${food.code})`;
-    const med = medicinesData?.data.find((m) => m.id === id);
-    if (med) return `${med.name} (${med.code})`;
-    return "-";
+    return inventoryItems.find((item) => item.id === id && (!category || item.category === category))?.name
+      ? `${inventoryItems.find((item) => item.id === id && (!category || item.category === category))?.name} (${inventoryItems.find((item) => item.id === id && (!category || item.category === category))?.code})`
+      : "-";
   };
 
   return (
