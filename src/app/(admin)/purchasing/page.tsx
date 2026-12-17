@@ -771,7 +771,6 @@ export default function PurchasingPage() {
           if (!Number.isFinite(rejected) || rejected < 0) receiptLineErrors[`lines.${index}.rejected_quantity`] = "Enter a valid rejected quantity.";
           if (rejected > 0 && !line.rejection_reason.trim()) receiptLineErrors[`lines.${index}.rejection_reason`] = "Enter a reason for the rejected quantity.";
           if (!line.target_inventory_id) receiptLineErrors[`lines.${index}.target_inventory_id`] = "Select a target warehouse.";
-          if (!line.target_location && !line.target_farm_information_id && line.category !== "equipment" && line.category !== "animal") receiptLineErrors[`lines.${index}.target_location`] = "Enter a target location.";
         });
         if (!payload.lines.length) receiptLineErrors["lines.0.purchase_invoice_line_id"] = "Select an invoice item before adding it.";
         if (Object.keys(receiptLineErrors).length) {
@@ -2013,7 +2012,6 @@ function PurchasingActionModal({
                   />
                 </FormField>
                 {isAssetReceipt && <FormField label="Target Farm"><Select value={receiptForm.target_farm_information_id || ""} onChange={(event) => setReceiptField("target_farm_information_id", event.target.value)} options={farmOptions.filter((option) => option.branch_id === receiptInvoice?.data.branch_id)} placeholder="Select farm" /></FormField>}
-                {!isAssetReceipt && <FormField label="Target Location" required error={receiptLineError("target_location")}><Input value={receiptForm.target_location} onChange={(event) => setReceiptField("target_location", event.target.value)} /></FormField>}
                 {selectedLine?.category === "equipment" && Boolean(selectedItem?.serial_tracking) && <FormField label="Serial Numbers" required error={receiptLineError("equipment_serial_numbers")}><textarea className={`${selectClass} min-h-24 py-3`} value={receiptForm.equipment_serial_numbers || ""} onChange={(event) => setReceiptField("equipment_serial_numbers", event.target.value)} placeholder="Enter one serial number per line" /></FormField>}
                 {!isAssetReceipt && <>
                 <FormField label="Supplier Batch Number">
@@ -2102,7 +2100,6 @@ function PurchasingActionModal({
               if (!Number.isFinite(rejected) || rejected < 0) errors.rejected_quantity = "Enter a valid rejected quantity.";
               if (rejected > 0 && !activeReceiptLine.rejection_reason.trim()) errors.rejection_reason = "Enter a reason for the rejected quantity.";
               if (!activeReceiptLine.target_inventory_id) errors.target_inventory_id = "Select a target warehouse.";
-              if (activeSelectedReceiptLine?.category !== "equipment" && activeSelectedReceiptLine?.category !== "animal" && !activeReceiptLine.target_farm_information_id && !activeReceiptLine.target_location.trim()) errors.target_location = "Enter a target location.";
               if (activeSelectedReceiptLine?.category === "equipment" && activeSelectedReceiptItem?.serial_tracking) {
                 const serials = (activeReceiptLine.equipment_serial_numbers || "").split(/[\n,]+/).map((serial) => serial.trim()).filter(Boolean);
                 if (serials.length !== accepted + acceptedFoc) errors.equipment_serial_numbers = "Enter one serial number for every accepted or FOC unit.";
