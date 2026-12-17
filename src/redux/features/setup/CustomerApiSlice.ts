@@ -55,7 +55,7 @@ export interface CustomerReceivableAccount {
   balances: { currency_code: string; total_invoiced: string; total_paid: string; opening_balance: string; balance: string }[];
 }
 
-export interface CustomerReceivableAccountsResponse extends CustomerListResponse {
+export interface CustomerReceivableAccountsResponse extends Omit<CustomerListResponse, "data"> {
   data: CustomerReceivableAccount[];
 }
 

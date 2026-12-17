@@ -384,7 +384,7 @@ export default function EquipmentPage() {
                 Supplier
               </label>
               <SearchableSelect
-                value={form.supplier_id || ""}
+                value={String(form.supplier_id || "")}
                 onChange={(value) => setForm({ ...form, supplier_id: value ? Number(value) : null })}
                 options={suppliers.map((supplier) => ({ value: String(supplier.id), label: `${supplier.name} (${supplier.code})` }))}
                 placeholder="None / Not specified"

@@ -449,7 +449,7 @@ export default function FoodsPage() {
                 Default Supplier
               </label>
               <SearchableSelect
-                value={form.default_supplier_id || ""}
+                value={String(form.default_supplier_id || "")}
                 onChange={(value) =>
                   setForm({
                     ...form,
