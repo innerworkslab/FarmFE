@@ -243,14 +243,20 @@ export default function InventoryPage() {
     per_page: 15,
     page: balancePage,
     ...balanceFilters,
-  }, { skip: balanceFilters.from_date > balanceFilters.to_date });
+  }, {
+    skip: tab !== "balances" || balanceFilters.from_date > balanceFilters.to_date,
+    refetchOnMountOrArgChange: true,
+  });
   const { currentData: ledgerData, isFetching: ledgerLoading, isError: ledgerError } = useGetInventoryLedgerQuery({
     per_page: 15,
     page: ledgerPage,
     date_from: ledgerFilters.from_date,
     date_to: ledgerFilters.to_date,
     inventory_id: ledgerFilters.inventory_id,
-  }, { skip: ledgerFilters.from_date > ledgerFilters.to_date });
+  }, {
+    skip: tab !== "ledger" || ledgerFilters.from_date > ledgerFilters.to_date,
+    refetchOnMountOrArgChange: true,
+  });
   const { data: confirmationsData, isLoading: confirmationsLoading } =
     useGetInventoryConfirmationsQuery({
       per_page: 15,

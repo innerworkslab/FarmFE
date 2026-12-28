@@ -473,7 +473,7 @@ const AppSidebar: React.FC = () => {
                           const childActive = isChildActive(child.path);
                           return (
                             <Link
-                              key={child.name}
+                              key={child.path}
                               href={child.path}
                               className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-semibold transition-colors ${childActive ? "bg-[#15803d]/10 text-[#15803d] dark:bg-[#15803d]/20 dark:text-emerald-400" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"}`}
                             >
@@ -493,7 +493,7 @@ const AppSidebar: React.FC = () => {
                       const childActive = isChildActive(child.path);
                       return (
                         <Link
-                          key={child.name}
+                          key={child.path}
                           href={child.path}
                           title={child.name}
                           className={`flex justify-center rounded-md px-2 py-2 text-xs transition-colors ${childActive ? "text-[#15803d] dark:text-emerald-400" : "text-gray-500 hover:text-gray-900 dark:text-gray-400"}`}
@@ -562,7 +562,7 @@ const AppSidebar: React.FC = () => {
                           const childActive = pathname.startsWith(child.path);
                           return (
                             <Link
-                              key={child.name}
+                              key={child.path}
                               href={child.path}
                               className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-semibold transition-colors ${childActive ? "bg-[#15803d]/10 text-[#15803d] dark:bg-[#15803d]/20 dark:text-emerald-400" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"}`}
                             >
@@ -582,7 +582,7 @@ const AppSidebar: React.FC = () => {
                       const childActive = pathname.startsWith(child.path);
                       return (
                         <Link
-                          key={child.name}
+                          key={child.path}
                           href={child.path}
                           title={child.name}
                           className={`flex justify-center rounded-md px-2 py-2 text-xs transition-colors ${childActive ? "text-[#15803d] dark:text-emerald-400" : "text-gray-500 hover:text-gray-900 dark:text-gray-400"}`}

@@ -119,6 +119,7 @@ export default function FoodsPage() {
     }
     const payload: FoodPayload = {
       ...form,
+      target_animal_type: form.target_animal_type || "any",
       purchase_price: Number(form.purchase_price),
       uom_conversion: Number(form.uom_conversion),
     };

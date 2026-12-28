@@ -183,7 +183,7 @@ export default function FarmFeedingsPage() {
   const { data: inventories } = useGetInventoriesQuery({ per_page: 100 });
   const { data: uoms } = useGetUomsQuery({ per_page: 100 });
   const { data: balances } = useGetInventoryBalancesQuery(
-    { category: "food", item_id: form.food_item_id || undefined, per_page: 15 },
+    { category: "food", item_id: form.food_item_id || undefined, per_page: 100 },
     { skip: !form.food_item_id }
   );
   const { data: animals } = useGetFarmAnimalsQuery(
@@ -241,6 +241,7 @@ export default function FarmFeedingsPage() {
             (!form.food_item_id || Number(raw.item_id) === Number(form.food_item_id)) &&
             (!form.branch_id || Number(raw.branch_id) === Number(form.branch_id)) &&
             (!form.inventory_id || Number(raw.inventory_id) === Number(form.inventory_id)) &&
+            (!form.farm_information_id || Number(raw.farm_information_id) === Number(form.farm_information_id)) &&
             Number(raw.available_quantity || 0) > 0
         )
         .map((raw) => {
@@ -384,6 +385,7 @@ export default function FarmFeedingsPage() {
       Number(item.item_id) === Number(form.food_item_id) &&
       Number(item.branch_id) === Number(form.branch_id) &&
       Number(item.inventory_id) === Number(form.inventory_id) &&
+      Number(item.farm_information_id) === Number(form.farm_information_id) &&
       String(item.location) === form.source_location &&
       Number(item.stock_uom_id) === Number(form.stock_uom_id)
   );
