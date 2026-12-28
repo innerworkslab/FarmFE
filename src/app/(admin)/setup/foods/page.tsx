@@ -29,6 +29,15 @@ type FoodForm = Omit<FoodPayload, "purchase_price" | "uom_conversion"> & {
   uom_conversion: string;
 };
 
+const formatTargetAnimalType = (value?: string | null) => {
+  const normalized = value?.trim();
+  if (!normalized || /^all(?:[\s_-]*animals?)?$/i.test(normalized)) return "All Animals";
+
+  return normalized
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+};
+
 export default function FoodsPage() {
   const [search, setSearch] = useState("");
   const { data, isLoading, refetch } = useGetFoodsQuery({ search: search || undefined });
@@ -229,6 +238,12 @@ export default function FoodsPage() {
                   </TableCell>
                   <TableCell
                     isHeader
+                    className="px-5 py-3 text-start text-gray-500 font-medium text-xs"
+                  >
+                    Target Animal Type
+                  </TableCell>
+                  <TableCell
+                    isHeader
                     className="px-5 py-3 text-right text-gray-500 font-medium text-xs"
                   >
                     Price
@@ -265,6 +280,9 @@ export default function FoodsPage() {
                     </TableCell>
                     <TableCell className="px-5 py-3.5 text-gray-500 text-sm capitalize">
                       {item.category}
+                    </TableCell>
+                    <TableCell className="px-5 py-3.5 text-gray-500 text-sm">
+                      {formatTargetAnimalType(item.target_animal_type)}
                     </TableCell>
                     <TableCell className="px-5 py-3.5 text-right text-gray-500 text-sm font-mono tabular-nums">
                       {item.purchase_price}

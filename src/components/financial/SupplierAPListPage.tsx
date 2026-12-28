@@ -9,7 +9,7 @@ import SupplierPaymentModal from "@/components/financial/SupplierPaymentModal";
 import Button from "@/components/ui/button/Button";
 import TableActionButton from "@/components/ui/table/TableActionButton";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import { Supplier, useGetSuppliersQuery } from "@/redux/features/setup/SupplierApiSlice";
+import { Supplier, useGetSupplierPayableAccountsQuery, useGetSuppliersQuery } from "@/redux/features/setup/SupplierApiSlice";
 import { useCheckPermission } from "@/hooks/useCheckPermissions";
 
 const money = (value: string | number | null | undefined) =>
@@ -25,8 +25,10 @@ export default function SupplierAPListPage() {
   const [paymentSupplier, setPaymentSupplier] = useState<Supplier | null>(null);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(20);
-  const { currentData, isFetching, isError, refetch } = useGetSuppliersQuery({ page, per_page: perPage }, { skip: !canView });
+  const { currentData, isFetching, isError, refetch } = useGetSupplierPayableAccountsQuery({ page, per_page: perPage }, { skip: !canView });
+  const { currentData: supplierDirectory } = useGetSuppliersQuery({ page, per_page: perPage }, { skip: !canView });
   const suppliers = currentData?.data || [];
+  const supplierDetails = new Map((supplierDirectory?.data || []).map((supplier) => [supplier.id, supplier]));
   const meta = currentData?.meta;
   const currentPage = meta?.current_page || page;
   const lastPage = Math.max(meta?.last_page || 1, 1);
@@ -71,13 +73,14 @@ export default function SupplierAPListPage() {
               </TableHeader>
               <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
                 {suppliers.map((supplier) => {
-                  const types = supplier.types?.length ? supplier.types : [supplier.type].filter(Boolean);
+                  const details = supplierDetails.get(supplier.id);
+                  const types = details?.types?.length ? details.types : [details?.type].filter(Boolean);
                   return (
                     <TableRow key={supplier.id}>
                       <TableCell className="whitespace-nowrap px-5 py-4 text-sm font-medium text-gray-900 dark:text-white">{supplier.name}</TableCell>
                       <TableCell className="whitespace-nowrap px-5 py-4 text-sm text-gray-700 dark:text-gray-300">{supplier.code}</TableCell>
                       <TableCell className="whitespace-nowrap px-5 py-4 text-sm capitalize text-gray-700 dark:text-gray-300">{types.join(", ") || "—"}</TableCell>
-                      <TableCell className="whitespace-nowrap px-5 py-4 text-right text-sm tabular-nums text-gray-700 dark:text-gray-300">{money(supplier.credit_limit)}</TableCell>
+                      <TableCell className="whitespace-nowrap px-5 py-4 text-right text-sm tabular-nums text-gray-700 dark:text-gray-300">{money(details?.credit_limit)}</TableCell>
                       <TableCell className="whitespace-nowrap px-5 py-4 text-right text-sm tabular-nums text-gray-900 dark:text-white">{money(supplier.total_credit)}</TableCell>
                       <TableCell className="whitespace-nowrap px-5 py-4 text-right text-sm tabular-nums text-gray-700 dark:text-gray-300">{money(supplier.available_credit)}</TableCell>
                       <TableCell className="whitespace-nowrap px-5 py-4 text-sm">
@@ -91,7 +94,7 @@ export default function SupplierAPListPage() {
                             label="Payment"
                             tone="blue"
                             title={`Record a payment for ${supplier.name}`}
-                            onClick={() => { setPaymentSupplier(supplier); setPaymentOpen(true); }}
+                            onClick={() => { if (details) { setPaymentSupplier(details); setPaymentOpen(true); } }}
                             icon={<ReceiptText size={14} />}
                           />}
                           {canView && <TableActionButton
@@ -105,7 +108,7 @@ export default function SupplierAPListPage() {
                             label="Adjust AP"
                             tone="amber"
                             title={`Adjust ${supplier.name} payable balance`}
-                            onClick={() => setAdjustmentSupplier(supplier)}
+                            onClick={() => { if (details) setAdjustmentSupplier(details); }}
                             icon={<SlidersHorizontal size={14} />}
                           />}
                         </div>
