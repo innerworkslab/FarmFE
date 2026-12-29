@@ -18,6 +18,7 @@ import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
+import Select from "@/components/form/Select";
 import Loading from "@/components/common/Loading";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Pill } from "lucide-react";
@@ -257,7 +258,7 @@ export default function MedicinesPage() {
       </div>
 
       {/* Create / Edit Modal */}
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} className="max-w-[550px] m-4">
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} className="max-w-[640px] m-4">
         <div className="p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
             {editingItem ? "Edit Medicine" : "Add New Medicine"}
@@ -278,97 +279,87 @@ export default function MedicinesPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Medicine Type <span className="text-red-500 dark:text-red-400">*</span>
                 </label>
-                <select
-                  className="h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm focus:outline-none"
+                <Select
                   value={form.type}
                   onChange={(e) => setForm({ ...form, type: e.target.value })}
-                >
-                  <option value="vaccine">Vaccine</option>
-                  <option value="antibiotic">Antibiotic</option>
-                  <option value="vitamin">Vitamin</option>
-                  <option value="dewormer">Dewormer</option>
-                  <option value="other">Other</option>
-                </select>
+                  options={[
+                    { value: "vaccine", label: "Vaccine" },
+                    { value: "antibiotic", label: "Antibiotic" },
+                    { value: "vitamin", label: "Vitamin" },
+                    { value: "dewormer", label: "Dewormer" },
+                    { value: "other", label: "Other" },
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Administration Category <span className="text-red-500 dark:text-red-400">*</span>
                 </label>
-                <select
-                  className="h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm focus:outline-none"
+                <Select
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
-                >
-                  <option value="injection">Injection</option>
-                  <option value="oral">Oral</option>
-                  <option value="topical">Topical</option>
-                  <option value="spray">Spray</option>
-                </select>
+                  options={[
+                    { value: "injection", label: "Injection" },
+                    { value: "oral", label: "Oral" },
+                    { value: "topical", label: "Topical" },
+                    { value: "spray", label: "Spray" },
+                  ]}
+                />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Animal Type <span className="text-gray-400">(optional)</span></label>
-              <select
-                className="h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm focus:outline-none"
+              <Select
                 value={form.animal_type_id ?? ""}
                 onChange={(e) => setForm({ ...form, animal_type_id: e.target.value ? Number(e.target.value) : null })}
-              >
-                <option value="">All animal types</option>
-                {animalTypes.map((animalType) => <option key={animalType.id} value={animalType.id}>{animalType.name}</option>)}
-              </select>
+                options={[
+                  { value: "", label: "All animal types" },
+                  ...animalTypes.map((animalType) => ({ value: String(animalType.id), label: animalType.name })),
+                ]}
+              />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <section className="space-y-4 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Purchase &amp; stock units</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Purchase UOM
                 </label>
-                <select
-                  className="h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm focus:outline-none"
+                <Select
                   value={form.purchase_uom_id}
                   onChange={(e) => setForm({ ...form, purchase_uom_id: Number(e.target.value) })}
-                >
-                  {uoms.map((u) => (
-                    <option key={u.id} value={u.id}>{u.symbol} ({u.name})</option>
-                  ))}
-                </select>
+                  options={uoms.map((u) => ({ value: String(u.id), label: `${u.symbol} (${u.name})` }))}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Stock UOM
                 </label>
-                <select
-                  className="h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm focus:outline-none"
+                <Select
                   value={form.stock_uom_id}
                   onChange={(e) => setForm({ ...form, stock_uom_id: Number(e.target.value) })}
-                >
-                  {uoms.map((u) => (
-                    <option key={u.id} value={u.id}>{u.symbol} ({u.name})</option>
-                  ))}
-                </select>
+                  options={uoms.map((u) => ({ value: String(u.id), label: `${u.symbol} (${u.name})` }))}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Usage UOM
                 </label>
-                <select
-                  className="h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm focus:outline-none"
+                <Select
                   value={form.usage_uom_id}
                   onChange={(e) => setForm({ ...form, usage_uom_id: Number(e.target.value) })}
-                >
-                  {uoms.map((u) => (
-                    <option key={u.id} value={u.id}>{u.symbol} ({u.name})</option>
-                  ))}
-                </select>
+                  options={uoms.map((u) => ({ value: String(u.id), label: `${u.symbol} (${u.name})` }))}
+                />
               </div>
             </div>
 
@@ -396,6 +387,7 @@ export default function MedicinesPage() {
                 />
               </div>
             </div>
+            </section>
 
             <div className="flex items-center gap-6 py-2">
               <label className="flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300 cursor-pointer">

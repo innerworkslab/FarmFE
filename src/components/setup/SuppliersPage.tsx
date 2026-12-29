@@ -25,8 +25,9 @@ import LedgerAdjustmentModal from "@/components/financial/LedgerAdjustmentModal"
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Truck, BookOpen, SlidersHorizontal } from "lucide-react";
 
-type SupplierForm = Omit<SupplierPayload, "opening_balance"> & {
+type SupplierForm = Omit<SupplierPayload, "opening_balance" | "credit_limit"> & {
   opening_balance: string | number;
+  credit_limit: string | number;
 };
 
 export default function SuppliersPage({ title = "Suppliers" }: { title?: string }) {
@@ -55,6 +56,7 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
     phone_number: "",
     preferred_branch_id: null,
     opening_balance: 0,
+    credit_limit: 0,
     status: "active",
   });
 
@@ -67,6 +69,7 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
       phone_number: "",
       preferred_branch_id: null,
       opening_balance: 0,
+      credit_limit: 0,
       status: "active",
     });
     setIsModalOpen(true);
@@ -81,6 +84,7 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
       phone_number: item.phone_number || "",
       preferred_branch_id: item.preferred_branch_id || null,
       opening_balance: Number(item.opening_balance || 0),
+      credit_limit: Number(item.credit_limit || 0),
       status: item.status || "active",
     });
     setIsModalOpen(true);
@@ -88,7 +92,7 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload: SupplierPayload = { ...form, opening_balance: Number(form.opening_balance) };
+    const payload: SupplierPayload = { ...form, opening_balance: Number(form.opening_balance), credit_limit: Number(form.credit_limit) };
 
     if (!editingItem && Number(form.opening_balance) !== 0 && !form.preferred_branch_id) { toast.error("Select a branch for the opening payable"); return; }
     if (!form.types.length) { toast.error("Select at least one supplier type"); return; }
@@ -190,6 +194,7 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
                   <TableCell isHeader className="px-5 py-3 text-start text-gray-500 font-medium text-xs">Supplier Name</TableCell>
                   <TableCell isHeader className="px-5 py-3 text-start text-gray-500 font-medium text-xs">Type</TableCell>
                   <TableCell isHeader className="px-5 py-3 text-start text-gray-500 font-medium text-xs">Phone</TableCell>
+                  <TableCell isHeader className="px-5 py-3 text-end text-gray-500 font-medium text-xs">Credit Limit</TableCell>
                   <TableCell isHeader className="px-5 py-3 text-start text-gray-500 font-medium text-xs">Status</TableCell>
                   <TableCell isHeader className="px-5 py-3 text-start text-gray-500 font-medium text-xs">Actions</TableCell>
                 </TableRow>
@@ -202,6 +207,7 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
                     <TableCell className="px-5 py-3.5 text-gray-900 dark:text-white text-sm">{item.name}</TableCell>
                     <TableCell className="px-5 py-3.5 text-gray-500 text-sm uppercase text-xs font-semibold">{(item.types?.length ? item.types : [item.type]).join(", ")}</TableCell>
                     <TableCell className="px-5 py-3.5 text-gray-500 text-sm">{item.phone_number || "-"}</TableCell>
+                    <TableCell className="px-5 py-3.5 text-end text-gray-700 dark:text-gray-300 text-sm tabular-nums">{Number(item.credit_limit || 0).toLocaleString()}</TableCell>
                     <TableCell className="px-5 py-3.5 text-sm">
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
@@ -308,6 +314,10 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
                 <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Opening Currency <span className="text-red-500 dark:text-red-400">*</span></label>
                 <Input required maxLength={3} pattern="[A-Z]{3}" value={form.opening_balance_currency_code || ""} disabled={!!editingItem} onChange={(event) => setForm({ ...form, opening_balance_currency_code: event.target.value.toUpperCase() })} />
               </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Credit Limit</label>
+              <Input type="number" min="0" step="any" value={form.credit_limit} onChange={(event) => setForm({ ...form, credit_limit: event.target.value })} />
             </div>
             <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
               <Button type="button" size="sm" variant="outline" onClick={() => setIsModalOpen(false)}>

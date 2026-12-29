@@ -338,7 +338,7 @@ export default function FoodsPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        className="max-w-[550px] m-4"
+        className="max-w-[640px] m-4"
       >
         <div className="p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
@@ -360,7 +360,7 @@ export default function FoodsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Category <span className="text-red-500 dark:text-red-400">*</span>
@@ -404,8 +404,8 @@ export default function FoodsPage() {
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
                   <span className="mb-1 block">Purchase / Conversion Unit</span>
                   <Select
-                  value={form.purchase_uom_id}
-                  onChange={(e) => setForm({ ...form, purchase_uom_id: Number(e.target.value) })}
+                    value={form.purchase_uom_id}
+                    onChange={(e) => setForm({ ...form, purchase_uom_id: Number(e.target.value) })}
                     options={uoms.map((u) => ({ value: String(u.id), label: `${u.symbol} (${u.name})` }))}
                   />
                 </label>

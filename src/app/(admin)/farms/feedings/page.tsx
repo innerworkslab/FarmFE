@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { CheckCircle2, Eye, Pencil, Plus, Search, Send, Utensils, XCircle } from "lucide-react";
+import { CheckCircle2, Eye, Pencil, Plus, Search, Utensils, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
@@ -338,13 +338,13 @@ export default function FarmFeedingsPage() {
       toast.error(errorMessage(error));
     }
   };
-  const run = async (action: "submit" | "confirm", item: FarmFeeding) => {
+  const run = async (item: FarmFeeding) => {
     try {
-      if (action === "submit") await submitFeeding(item.id).unwrap();
-      else await confirmFeeding(item.id).unwrap();
-      toast.success(
-        action === "submit" ? "Feeding submitted" : "Feeding confirmed and stock posted"
-      );
+      if (item.status === "draft" || item.status === "rejected") {
+        await submitFeeding(item.id).unwrap();
+      }
+      await confirmFeeding(item.id).unwrap();
+      toast.success("Feeding confirmed and stock posted");
     } catch (error) {
       toast.error(errorMessage(error));
     }
@@ -578,10 +578,10 @@ export default function FarmFeedingsPage() {
                                 onClick={() => openUpdate(item)}
                               />
                               <TableActionButton
-                                label="Submit"
-                                tone="blue"
-                                icon={<Send size={14} />}
-                                onClick={() => run("submit", item)}
+                                label="Confirm"
+                                tone="green"
+                                icon={<CheckCircle2 size={14} />}
+                                onClick={() => run(item)}
                               />
                             </>
                           )}
@@ -591,7 +591,7 @@ export default function FarmFeedingsPage() {
                                 label="Confirm"
                                 tone="green"
                                 icon={<CheckCircle2 size={14} />}
-                                onClick={() => run("confirm", item)}
+                                onClick={() => run(item)}
                               />
                               <TableActionButton
                                 label="Reject"
