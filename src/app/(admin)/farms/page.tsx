@@ -73,12 +73,12 @@ export default function FarmsPage() {
     isLoading,
     isFetching,
     isError,
-  } = useGetNavigationFarmsQuery({ ...applied, status: "active", per_page: 15 });
+  } = useGetNavigationFarmsQuery({ ...applied, status: "active", per_page: 15 }, { refetchOnMountOrArgChange: true });
   const {
     data: farmResponse,
     isLoading: farmLoading,
     isError: farmError,
-  } = useGetNavigationFarmQuery(selectedFarmId || 0, { skip: !selectedFarmId });
+  } = useGetNavigationFarmQuery(selectedFarmId || 0, { skip: !selectedFarmId, refetchOnMountOrArgChange: true });
   const {
     data: animals,
     isLoading: animalsLoading,
@@ -86,11 +86,11 @@ export default function FarmsPage() {
     isError: animalsError,
   } = useGetNavigationFarmAnimalsQuery(
     { farmId: selectedFarmId || 0, ...appliedAnimalFilters, per_page: 15 },
-    { skip: !selectedFarmId }
+    { skip: !selectedFarmId, refetchOnMountOrArgChange: true }
   );
   const { data: animalFilterOptionsResponse } = useGetFarmAnimalViewSummaryQuery(
     { farmId: selectedFarmId || 0 },
-    { skip: !selectedFarmId }
+    { skip: !selectedFarmId, refetchOnMountOrArgChange: true }
   );
   const animalFilterOptions = animalFilterOptionsResponse?.data.filter_options;
   const animalTypes = (animalFilterOptions?.animal_types || []) as unknown as { id: number; name: string }[];

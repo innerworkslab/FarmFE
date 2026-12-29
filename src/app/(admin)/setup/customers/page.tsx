@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
+import Select from "@/components/form/Select";
 import Loading from "@/components/common/Loading";
 import { useGetBranchesQuery } from "@/redux/features/setup/BranchApiSlice";
 import { toast } from "sonner";
@@ -246,7 +247,7 @@ export default function CustomersPage() {
       </div>
 
       {/* Create / Edit Modal */}
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} className="max-w-[550px] m-4">
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} className="max-w-[640px] m-4">
         <div className="p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
             {editingItem ? "Edit Customer" : "Add New Customer"}
@@ -267,7 +268,7 @@ export default function CustomersPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Customer Type <span className="text-red-500 dark:text-red-400">*</span>
@@ -296,7 +297,7 @@ export default function CustomersPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   State / Region
@@ -306,7 +307,18 @@ export default function CustomersPage() {
                 {divisionsError && <p role="alert" className="mt-1 text-xs text-red-600">Could not load states and regions. <button type="button" className="underline" onClick={() => void refetchDivisions()}>Retry</button></p>}
               </div>
               <div><label className="mb-1 block text-xs">Township</label><SearchableSelect value={form.township || ""} disabled={!selectedDivision || townshipsLoading || !!townshipsError} onChange={(value) => setForm({ ...form, township: value })} options={[...(form.township && !townships.some((township) => township.name === form.township) ? [{ value: form.township, label: form.township }] : []), ...townships.map((township) => ({ value: township.name, label: township.name }))]} placeholder={!selectedDivision ? "Select State / Region first" : townshipsLoading ? "Loading townships…" : "Select township"} searchPlaceholder="Search townships" />{townshipsError && <p role="alert" className="mt-1 text-xs text-red-600">Could not load townships. <button type="button" className="underline" onClick={() => void refetchTownships()}>Retry</button></p>}</div>
-              <div><label className="block text-xs mb-1">Preferred Branch</label><select className="h-11 w-full rounded-lg border px-4 py-2.5" value={form.preferred_branch_id || ""} onChange={(event) => setForm({ ...form, preferred_branch_id: Number(event.target.value) || null })}><option value="">Select branch</option>{branchesData?.data.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Preferred Branch</label>
+              <Select
+                value={String(form.preferred_branch_id || "")}
+                onChange={(event) => setForm({ ...form, preferred_branch_id: Number(event.target.value) || null })}
+                options={[
+                  { value: "", label: "Any Branch" },
+                  ...(branchesData?.data || []).map((branch) => ({ value: String(branch.id), label: branch.name })),
+                ]}
+              />
             </div>
 
             <p className="text-xs text-gray-500">{editingItem ? `Opening balance date: ${editingItem.opening_balance_date || "No opening recorded"}. Corrections require an AR ledger adjustment.` : "A non-zero opening balance is posted to customer AR using the current business date."}</p>

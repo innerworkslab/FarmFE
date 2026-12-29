@@ -121,40 +121,45 @@ export default function FinancialFinalPage({ section = "policy" }: { section?: F
     if (defaultBranch) setBranch(String(defaultBranch.id));
   }, [section, branch, branches.currentData?.data]);
   const users = useGetSetupAdminsQuery(undefined, { skip: section !== "policy" });
-  const policy = useGetBranchPolicyQuery(branch, { skip: !branch || section !== "policy" });
-  const limits = useGetPostingLimitsQuery(branch, { skip: !branch || section !== "policy" });
-  const periods = useGetFinancialPeriodsQuery({ page }, { skip: !branch || section !== "periods" });
+  const policy = useGetBranchPolicyQuery(branch, { skip: !branch || section !== "policy", refetchOnMountOrArgChange: true });
+  const limits = useGetPostingLimitsQuery(branch, { skip: !branch || section !== "policy", refetchOnMountOrArgChange: true });
+  const periods = useGetFinancialPeriodsQuery({ page }, { skip: !branch || section !== "periods", refetchOnMountOrArgChange: true });
   const invoices = useGetPurchaseInvoicesQuery(
     { branch_id: branch, per_page: 100 },
-    { skip: !branch || section !== "supplier-payments" }
+    { skip: !branch || section !== "supplier-payments", refetchOnMountOrArgChange: true }
   );
   const payments = useGetInvoicePaymentsQuery(invoice, {
     skip: !invoice || section !== "supplier-payments",
+    refetchOnMountOrArgChange: true,
   });
   const loans = useGetStaffAdvancesQuery(
     { per_page: 100 },
-    { skip: section !== "payroll-recoveries" }
+    { skip: section !== "payroll-recoveries", refetchOnMountOrArgChange: true }
   );
   const recoveries = useGetPayrollRecoveriesQuery(advance, {
     skip: !advance || section !== "payroll-recoveries",
+    refetchOnMountOrArgChange: true,
   });
   const transfers = useGetCashbookTransfersQuery(
     { page },
-    { skip: !branch || section !== "transfers" }
+    { skip: !branch || section !== "transfers", refetchOnMountOrArgChange: true }
   );
   const reconciliation = useGetFinancialReconciliationQuery(
     { branch_id: branch },
-    { skip: !branch || section !== "reconciliation" }
+    { skip: !branch || section !== "reconciliation", refetchOnMountOrArgChange: true }
   );
   const result = useGetCashResultQuery(
     { branch_id: branch, from_date: from, to_date: to },
-    { skip: !branch || !from || !to || section !== "reports" }
+    { skip: !branch || !from || !to || section !== "reports", refetchOnMountOrArgChange: true }
   );
   const cashbookQuery = useGetCashbooksQuery(
     { branch_id: branch, status: "active", per_page: 100 },
-    { skip: !branch }
+    { skip: !branch, refetchOnMountOrArgChange: true }
   );
-  const categoryQuery = useGetCashLedgerCategoriesQuery({ status: "active", per_page: 100 });
+  const categoryQuery = useGetCashLedgerCategoriesQuery(
+    { status: "active", per_page: 100 },
+    { refetchOnMountOrArgChange: true }
+  );
   const books = cashbookQuery.currentData?.data || [];
   const categories = categoryQuery.currentData?.data || [];
   const selectedInvoice = invoices.currentData?.data.find((item) => String(item.id) === invoice);

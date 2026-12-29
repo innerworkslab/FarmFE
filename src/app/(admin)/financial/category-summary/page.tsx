@@ -24,7 +24,7 @@ export default function CashbookCategorySummaryPage() {
   const { data, isLoading, isFetching } = useGetCashbookCategorySummaryQuery({
     from_date: fromDate,
     to_date: toDate,
-  });
+  }, { refetchOnMountOrArgChange: true });
   const currencies = data?.data.currencies ?? [];
   return (
     <div className="mx-auto max-w-7xl space-y-6">

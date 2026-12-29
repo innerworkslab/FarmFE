@@ -44,7 +44,7 @@ export default function SalesPage() {
   const [busy, setBusy] = useState(false);
   const branchesQuery = useGetBranchesQuery({ status: "active", per_page: 100 });
   const branches = branchesQuery.data?.data || [];
-  const { data: salesResponse, isLoading, isError } = useGetSalesQuery({ branch_id: filters.branchId, farm_information_id: filters.farmId, status: filters.status, payment_status: filters.payment, search: filters.search, per_page: 30 });
+  const { data: salesResponse, isLoading, isError } = useGetSalesQuery({ branch_id: filters.branchId, farm_information_id: filters.farmId, status: filters.status, payment_status: filters.payment, search: filters.search, per_page: 30 }, { refetchOnMountOrArgChange: true });
   const sales = salesResponse?.data || [];
   const { data: detailResponse } = useGetSaleQuery(detailId as number, { skip: detailId === null });
   const detail = detailResponse?.data;

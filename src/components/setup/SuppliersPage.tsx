@@ -237,7 +237,7 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
       {adjustmentSupplier && (
         <LedgerAdjustmentModal kind="supplier" party={adjustmentSupplier} onClose={() => setAdjustmentSupplier(null)} />
       )}
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} className="max-w-[550px] m-4">
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} className="max-w-[640px] m-4">
         <div className="p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
             {editingItem ? "Edit Supplier" : "Add New Supplier"}
@@ -258,7 +258,7 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <MultiSelect
                   label="Supplier Type"
@@ -288,33 +288,27 @@ export default function SuppliersPage({ title = "Suppliers" }: { title?: string 
             </div>
 
             <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Preferred Branch</label>
+              <Select
+                value={String(form.preferred_branch_id || "")}
+                onChange={(e) => setForm({ ...form, preferred_branch_id: e.target.value ? Number(e.target.value) : null })}
+                options={[
+                  { value: "", label: "Any Branch" },
+                  ...branches.map((branch) => ({ value: String(branch.id), label: branch.name })),
+                ]}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Preferred Branch
-                </label>
-                <Select
-                  value={form.preferred_branch_id || ""}
-                  onChange={(e) => setForm({ ...form, preferred_branch_id: e.target.value ? Number(e.target.value) : null })}
-                  options={[
-                    { value: "", label: "Any Branch" },
-                    ...branches.map((branch) => ({ value: String(branch.id), label: branch.name })),
-                  ]}
-                />
-              </div>
-
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm">
-                Opening Balance
+                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Opening Balance</label>
                 <Input type="number" min="0" step="any" disabled={!!editingItem} value={form.opening_balance} onChange={(event) => setForm({ ...form, opening_balance: event.target.value })} />
-              </label>
-              <label className="text-sm">
-                Opening Currency <span className="text-red-500 dark:text-red-400">*</span>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Opening Currency <span className="text-red-500 dark:text-red-400">*</span></label>
                 <Input required maxLength={3} pattern="[A-Z]{3}" value={form.opening_balance_currency_code || ""} disabled={!!editingItem} onChange={(event) => setForm({ ...form, opening_balance_currency_code: event.target.value.toUpperCase() })} />
-              </label>
+              </div>
             </div>
-            <p className="text-xs text-gray-500">Enter the amount owed to this supplier. A positive opening balance posts to AP on the current business date. Use Adjust AP to correct an existing balance.</p>
             <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
               <Button type="button" size="sm" variant="outline" onClick={() => setIsModalOpen(false)}>
                 Cancel

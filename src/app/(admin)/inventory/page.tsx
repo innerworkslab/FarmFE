@@ -238,7 +238,10 @@ export default function InventoryPage() {
   );
 
   const { data: adjustmentsData, isLoading: adjustmentsLoading } =
-    useGetInventoryAdjustmentsQuery();
+    useGetInventoryAdjustmentsQuery(undefined, {
+      skip: tab !== "adjustments",
+      refetchOnMountOrArgChange: true,
+    });
   const { currentData: balancesData, isFetching: balancesLoading, isError: balancesError } = useGetInventoryBalancesQuery({
     per_page: 15,
     page: balancePage,
@@ -260,6 +263,9 @@ export default function InventoryPage() {
   const { data: confirmationsData, isLoading: confirmationsLoading } =
     useGetInventoryConfirmationsQuery({
       per_page: 15,
+    }, {
+      skip: tab !== "confirmations",
+      refetchOnMountOrArgChange: true,
     });
   const { data: branchesData } = useGetBranchesQuery({ per_page: 100 });
   const { data: inventoriesSetupData } = useGetInventoriesQuery({ per_page: 100 });

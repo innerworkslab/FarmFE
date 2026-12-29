@@ -176,7 +176,7 @@ export default function FarmFeedingsPage() {
   const { data, isLoading, isFetching, isError } = useGetFarmFeedingsQuery({
     ...applied,
     per_page: 15,
-  });
+  }, { refetchOnMountOrArgChange: true });
   const { data: branches } = useGetBranchesQuery({ per_page: 100 });
   const { data: farms } = useGetFarmInformationListQuery({ per_page: 100 });
   const { data: foods } = useGetInventoryItemsQuery({ category: "food", status: "active", per_page: 100 });
@@ -184,15 +184,15 @@ export default function FarmFeedingsPage() {
   const { data: uoms } = useGetUomsQuery({ per_page: 100 });
   const { data: balances } = useGetInventoryBalancesQuery(
     { category: "food", item_id: form.food_item_id || undefined, per_page: 100 },
-    { skip: !form.food_item_id }
+    { skip: !form.food_item_id, refetchOnMountOrArgChange: true }
   );
   const { data: animals } = useGetFarmAnimalsQuery(
     { farmId: Number(form.farm_information_id) || 0, view: "all", per_page: 100 },
-    { skip: !form.farm_information_id }
+    { skip: !form.farm_information_id, refetchOnMountOrArgChange: true }
   );
   const { data: filterAnimals } = useGetFarmAnimalsQuery(
     { farmId: Number(filters.farm_information_id), view: "all", per_page: 100 },
-    { skip: !filters.farm_information_id }
+    { skip: !filters.farm_information_id, refetchOnMountOrArgChange: true }
   );
   const [showFeeding, showState] = useLazyGetFarmFeedingQuery();
   const [createFeeding, createState] = useCreateFarmFeedingMutation();

@@ -26,7 +26,7 @@ export default function StaffAdvanceBalancesPage() {
     search: "",
     balance_state: "positive",
     per_page: 100,
-  });
+  }, { refetchOnMountOrArgChange: true });
   const { data: historyResponse, isLoading: historyLoading } = useGetStaffAdvanceHistoryQuery(
     { staff_id: selectedStaff?.id ?? 0, per_page: 30 },
     { skip: !selectedStaff }

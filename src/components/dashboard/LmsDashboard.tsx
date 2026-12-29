@@ -25,14 +25,14 @@ import {
 import Link from "next/link";
 
 export default function LmsDashboard() {
-  const { data: branchesData } = useGetBranchesQuery();
-  const { data: animalsData } = useGetAnimalsQuery();
-  const { data: foodsData } = useGetFoodsQuery();
-  const { data: medicinesData } = useGetMedicinesQuery();
-  const { data: customersData } = useGetCustomersQuery();
-  const { data: suppliersData } = useGetSuppliersQuery();
-  const { data: inventoriesData } = useGetInventoriesQuery();
-  const { data: logsData } = useGetActivityLogsQuery();
+  const { data: branchesData } = useGetBranchesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: animalsData } = useGetAnimalsQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: foodsData } = useGetFoodsQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: medicinesData } = useGetMedicinesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: customersData } = useGetCustomersQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: suppliersData } = useGetSuppliersQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: inventoriesData } = useGetInventoriesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: logsData } = useGetActivityLogsQuery(undefined, { refetchOnMountOrArgChange: true });
 
   // REAL API METRICS
   const totalBranches = branchesData?.data?.length ?? 0;

@@ -402,6 +402,7 @@ export default function PurchasingPage() {
       ? tabParam
       : "invoices";
   const [tab, setTab] = useState<PurchasingTab>(initialTab);
+  const previousTabParam = React.useRef(tabParam);
   const [invoiceCategoryFilter, setInvoiceCategoryFilter] = useState<InvoiceCategoryFilter>("all");
   const [receiptCategoryFilter, setReceiptCategoryFilter] = useState<InvoiceCategoryFilter>("all");
   const [balanceFilters, setBalanceFilters] = useState({ from_date: new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01", to_date: new Date().toLocaleDateString("en-CA"), inventory_id: "", item_id: "", location: "" });
@@ -432,17 +433,20 @@ export default function PurchasingPage() {
   const { data: uomsData } = useGetUomsQuery({ per_page: 100 });
   const { data: suppliersData } = useGetSuppliersQuery({ per_page: 100 });
 
-  const { data: invoicesData, isLoading: invoicesLoading } = useGetPurchaseInvoicesQuery({
+  const { data: invoicesData, isLoading: invoicesLoading, refetch: refetchInvoices } = useGetPurchaseInvoicesQuery({
     per_page: 100,
-  });
+  }, { skip: tab !== "invoices" && tab !== "receipts", refetchOnMountOrArgChange: true });
   const { data: receiptsData, isLoading: receiptsLoading } = useGetPurchaseReceiptsQuery({
     per_page: 100,
-  });
+  }, { skip: tab !== "receipts", refetchOnMountOrArgChange: true });
   const { currentData: balancesData, isFetching: balancesLoading, isError: balancesError } = useGetInventoryBalancesQuery({
     per_page: 15,
     page: balancePage,
     ...balanceFilters,
-  }, { skip: balanceFilters.from_date > balanceFilters.to_date });
+  }, {
+    skip: tab !== "balances" || balanceFilters.from_date > balanceFilters.to_date,
+    refetchOnMountOrArgChange: true,
+  });
   const { data: inventoryItemsData } = useGetInventoryItemsQuery({
     per_page: 100,
     status: "active",
@@ -455,7 +459,10 @@ export default function PurchasingPage() {
     date_from: ledgerFilters.from_date,
     date_to: ledgerFilters.to_date,
     inventory_id: ledgerFilters.inventory_id,
-  }, { skip: ledgerFilters.from_date > ledgerFilters.to_date });
+  }, {
+    skip: tab !== "ledger" || ledgerFilters.from_date > ledgerFilters.to_date,
+    refetchOnMountOrArgChange: true,
+  });
 
   const [createInvoice, createInvoiceState] = useCreatePurchaseInvoiceMutation();
   const [showInvoice] = useLazyGetPurchaseInvoiceQuery();
@@ -594,6 +601,10 @@ export default function PurchasingPage() {
   }, [tab]);
 
   React.useEffect(() => {
+    if (tabParam !== previousTabParam.current && tabParam === "invoices") {
+      void refetchInvoices();
+    }
+    previousTabParam.current = tabParam;
     if (
       tabParam === "invoices" ||
       tabParam === "receipts" ||
@@ -602,7 +613,7 @@ export default function PurchasingPage() {
     ) {
       setTab(tabParam);
     }
-  }, [tabParam]);
+  }, [tabParam, refetchInvoices]);
 
   const openFormAction = async (
     action: JsonAction,

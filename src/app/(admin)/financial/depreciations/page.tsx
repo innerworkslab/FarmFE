@@ -107,7 +107,7 @@ export default function DepreciationsPage() {
     status: statusFilter || undefined,
     search: search.trim() || undefined,
     per_page: 30,
-  });
+  }, { refetchOnMountOrArgChange: true });
   const { data: cashbookData } = useGetCashbooksQuery({ status: "active", per_page: 100 });
   const { data: categoryData } = useGetCashLedgerCategoriesQuery({
     direction: "out",

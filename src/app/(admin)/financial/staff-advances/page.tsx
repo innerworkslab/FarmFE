@@ -144,7 +144,7 @@ export default function StaffAdvancesPage() {
   const { data: advancesResponse, isLoading: advancesLoading } = useGetStaffAdvancesQuery({
     staff_id: staffFilter || undefined,
     per_page: 30,
-  });
+  }, { refetchOnMountOrArgChange: true });
   const { data: repaymentsResponse, isLoading: repaymentsLoading } =
     useGetStaffAdvanceRepaymentsQuery(
       { staff_advance_id: selectedAdvance?.id ?? 0, per_page: 30 },

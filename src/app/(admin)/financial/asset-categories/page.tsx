@@ -23,7 +23,7 @@ export default function AssetCategoriesPage() {
   const [editing, setEditing] = useState<AssetCategory | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
-  const { data, isLoading, isFetching, isError } = useGetAssetCategoriesQuery({ per_page: 100 });
+  const { data, isLoading, isFetching, isError } = useGetAssetCategoriesQuery({ per_page: 100 }, { refetchOnMountOrArgChange: true });
   const [createCategory, createState] = useCreateAssetCategoryMutation();
   const [updateCategory, updateState] = useUpdateAssetCategoryMutation();
   const [toggleStatus, toggleState] = useToggleAssetCategoryStatusMutation();

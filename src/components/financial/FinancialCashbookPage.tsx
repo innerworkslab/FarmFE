@@ -123,7 +123,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
   const { data: branchesResponse } = useGetBranchesQuery({ per_page: 100 });
   const { data: cashbooksResponse, isLoading: cashbooksLoading } = useGetCashbooksQuery({
     per_page: 100,
-  });
+  }, { refetchOnMountOrArgChange: true });
   const cashbooks = cashbooksResponse?.data ?? EMPTY_DATA;
   const branches = branchesResponse?.data ?? [];
   const activeCashbooks = useMemo(
@@ -134,7 +134,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
     {
       per_page: 100,
     },
-    { skip: tab !== "transactions" }
+    { skip: tab !== "transactions", refetchOnMountOrArgChange: true }
   );
   const activeCategories = (categoryResponse?.data ?? []).filter(
     (category) => category.status === "active" && category.direction === transactionForm.direction
@@ -150,7 +150,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
         to_date: appliedTransactionDates.to || undefined,
         per_page: 50,
       },
-      { skip: tab !== "transactions" }
+      { skip: tab !== "transactions", refetchOnMountOrArgChange: true }
     );
   const { data: ledgerResponse, isLoading: ledgerLoading } = useGetCashbookLedgerQuery(
     {
@@ -159,7 +159,7 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
       from_date: tab === "transactions" ? appliedTransactionDates.from || undefined : fromDate || undefined,
       to_date: tab === "transactions" ? appliedTransactionDates.to || undefined : toDate || undefined,
     },
-    { skip: (tab !== "ledger" && tab !== "transactions") || !effectiveCashbookId }
+    { skip: (tab !== "ledger" && tab !== "transactions") || !effectiveCashbookId, refetchOnMountOrArgChange: true }
   );
   const { data: summaryResponse, isLoading: summaryLoading } = useGetCashbookDailySummaryQuery(
     {
@@ -167,12 +167,12 @@ export default function FinancialCashbookPage({ section = "cashbooks" }: { secti
       from_date: fromDate,
       to_date: toDate,
     },
-    { skip: tab !== "daily-summary" || !effectiveCashbookId }
+    { skip: tab !== "daily-summary" || !effectiveCashbookId, refetchOnMountOrArgChange: true }
   );
   const { data: consolidatedResponse, isLoading: consolidatedLoading } =
     useGetConsolidatedCashbookBalancesQuery(
       { as_of_date: asOfDate },
-      { skip: tab !== "consolidated" }
+      { skip: tab !== "consolidated", refetchOnMountOrArgChange: true }
     );
 
   const [createCashbook, createCashbookState] = useCreateCashbookMutation();

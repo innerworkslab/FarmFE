@@ -71,10 +71,10 @@ export default function FarmOperationsPage() {
   const { data: farmsResponse } = useGetFarmInformationListQuery({ per_page: 100 });
   const farms = farmsResponse?.data || [];
   const { data: adminsResponse } = useGetSetupAdminsQuery();
-  const { data: response, isLoading, isError } = useGetFarmOperationsQuery({ farm_information_id: farmId, animal_balance_id: animalFilter, type: typeFilter, per_page: 100 });
-  const { data: filterAnimals } = useGetFarmAnimalsQuery({ farmId: Number(farmId), per_page: 100 }, { skip: !farmId });
+  const { data: response, isLoading, isError } = useGetFarmOperationsQuery({ farm_information_id: farmId, animal_balance_id: animalFilter, type: typeFilter, per_page: 100 }, { refetchOnMountOrArgChange: true });
+  const { data: filterAnimals } = useGetFarmAnimalsQuery({ farmId: Number(farmId), per_page: 100 }, { skip: !farmId, refetchOnMountOrArgChange: true });
   const { data: animalsResponse } = useGetFarmAnimalsQuery({ farmId: Number(form.farmId), per_page: 100 }, { skip: !form.farmId });
-  const { data: medicineResponse } = useGetInventoryBalancesQuery({ category: "medicine", farm_information_id: form.farmId, per_page: 100 }, { skip: !form.farmId || form.type !== "medication" });
+  const { data: medicineResponse } = useGetInventoryBalancesQuery({ category: "medicine", farm_information_id: form.farmId, per_page: 100 }, { skip: !form.farmId || form.type !== "medication", refetchOnMountOrArgChange: true });
   const [getDetail] = useLazyGetFarmOperationQuery();
   const [create] = useCreateFarmOperationMutation();
   const [update] = useUpdateFarmOperationMutation();

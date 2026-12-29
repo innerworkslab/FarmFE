@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import {
   useGetCustomersQuery,
+  useGetCustomerReceivableAccountsQuery,
   Customer,
 } from "@/redux/features/setup/CustomerApiSlice";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,8 +12,9 @@ import Input from "@/components/form/input/InputField";
 import Loading from "@/components/common/Loading";
 import LedgerAdjustmentModal from "@/components/financial/LedgerAdjustmentModal";
 import CustomerReceivablesModal from "@/components/financial/CustomerReceivablesModal";
-import { Plus, ShoppingCart, SlidersHorizontal, BookOpen, ReceiptText } from "lucide-react";
+import { Plus, SlidersHorizontal, BookOpen, ReceiptText } from "lucide-react";
 import { useCheckPermission } from "@/hooks/useCheckPermissions";
+import Button from "@/components/ui/button/Button";
 
 export default function CustomerARPage() {
   const canView = useCheckPermission("financial.receivables.view");
@@ -22,17 +24,28 @@ export default function CustomerARPage() {
   const [openForPayment, setOpenForPayment] = useState(false);
   const [adjustmentCustomer, setAdjustmentCustomer] = useState<Customer | null>(null);
   const [search, setSearch] = useState("");
-  const { data, isLoading } = useGetCustomersQuery({ search: search || undefined }, { skip: !canView });
-  const { data: allCustomersData } = useGetCustomersQuery({ per_page: 100 }, { skip: !canSettle });
+  const { data, isLoading } = useGetCustomersQuery(
+    { search: search || undefined, per_page: 100 },
+    { skip: !canView, refetchOnMountOrArgChange: true }
+  );
+  const { data: receivableAccountsData, isLoading: receivablesLoading } = useGetCustomerReceivableAccountsQuery(
+    { search: search || undefined, per_page: 100 },
+    { skip: !canView, refetchOnMountOrArgChange: true }
+  );
+  const { data: allCustomersData } = useGetCustomersQuery(
+    { per_page: 100 },
+    { skip: !canSettle, refetchOnMountOrArgChange: true }
+  );
   const customers = data?.data || [];
+  const receivableAccounts = receivableAccountsData?.data || [];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <ShoppingCart className="text-[#15803d] dark:text-emerald-400" size={26} />
+            <BookOpen className="text-[#15803d] dark:text-emerald-400" size={26} />
             <h1 className="text-2xl font-extrabold text-[#1E293B] dark:text-white tracking-tight">
               Customer AR
             </h1>
@@ -42,13 +55,7 @@ export default function CustomerARPage() {
           </p>
         </div>
 
-        {canSettle && <button
-          onClick={() => setOpenForPayment(true)}
-          className="inline-flex items-center gap-2 bg-[#15803d] hover:bg-[#14532d] text-white font-medium text-sm px-4 py-2.5 rounded-lg shadow-sm transition-all"
-        >
-          <Plus size={18} />
-          Add Payment
-        </button>}
+        {canSettle && <Button onClick={() => { setReceivablesCustomer(null); setOpenForPayment(true); }}><Plus size={16} /> Add payment</Button>}
       </div>
 
       {/* Filter */}
@@ -63,11 +70,14 @@ export default function CustomerARPage() {
 
       {/* Table */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
-        {isLoading ? (
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3 dark:border-gray-800">
+          <h2 className="font-semibold text-gray-900 dark:text-white">Customer AR balances</h2>
+        </div>
+        {isLoading || receivablesLoading ? (
           <div className="flex items-center justify-center h-64">
             <Loading />
           </div>
-        ) : customers.length === 0 ? (
+        ) : receivableAccounts.length === 0 ? (
           <div className="flex items-center justify-center h-64 text-gray-500">
             No customers found.
           </div>
@@ -86,21 +96,23 @@ export default function CustomerARPage() {
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-                {customers.map((item, index) => (
-                  <TableRow key={item.id}>
+                {receivableAccounts.map((account, index) => {
+                  const customer = customers.find((item) => item.id === account.id);
+                  return (
+                  <TableRow key={account.id}>
                     <TableCell className="px-5 py-3.5 text-gray-500 text-sm">{index + 1}</TableCell>
-                    <TableCell className="px-5 py-3.5 font-semibold text-gray-900 dark:text-white text-sm">{item.code}</TableCell>
-                    <TableCell className="px-5 py-3.5 text-gray-900 dark:text-white text-sm">{item.name}</TableCell>
-                    <TableCell className="px-5 py-3.5 text-right tabular-nums text-gray-600 dark:text-gray-300 text-sm">{Number(item.total_credit || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
-                    <TableCell className="px-5 py-3.5 text-right tabular-nums text-gray-600 dark:text-gray-300 text-sm">{Number(item.available_credit || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
-                    <TableCell className="px-5 py-3.5 text-right tabular-nums text-gray-600 dark:text-gray-300 text-sm">{(Number(item.total_credit || 0) - Number(item.available_credit || 0)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                    <TableCell className="px-5 py-3.5 font-semibold text-gray-900 dark:text-white text-sm">{account.code}</TableCell>
+                    <TableCell className="px-5 py-3.5 text-gray-900 dark:text-white text-sm">{account.name}</TableCell>
+                    <TableCell className="px-5 py-3.5 text-right tabular-nums text-gray-600 dark:text-gray-300 text-sm">{Number(account.total_invoiced || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                    <TableCell className="px-5 py-3.5 text-right tabular-nums text-gray-600 dark:text-gray-300 text-sm">{Number(account.total_paid || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                    <TableCell className="px-5 py-3.5 text-right tabular-nums text-gray-600 dark:text-gray-300 text-sm">{Number(account.balance || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
                     <TableCell className="px-5 py-3.5 text-sm"><div className="flex flex-wrap items-center gap-1.5 min-w-[260px]">
-                      {canView && <TableActionButton label="History" tone="green" title="View receivable history and invoices" onClick={() => setReceivablesCustomer(item)} icon={<BookOpen size={14} />} />}
-                      {canSettle && <TableActionButton label="Payment" tone="blue" title="Record a customer payment" onClick={() => { setOpenForPayment(true); setReceivablesCustomer(item); }} icon={<ReceiptText size={14} />} />}
-                      {canAdjust && <TableActionButton label="Adjust AR" tone="amber" title="Post a receivable balance adjustment" onClick={() => setAdjustmentCustomer(item)} icon={<SlidersHorizontal size={14} />} />}
+                      {customer && canView && <TableActionButton label="History" tone="green" title="View receivable history and invoices" onClick={() => setReceivablesCustomer(customer)} icon={<BookOpen size={14} />} />}
+                      {customer && canSettle && <TableActionButton label="Payment" tone="blue" title="Record a customer payment" onClick={() => { setOpenForPayment(true); setReceivablesCustomer(customer); }} icon={<ReceiptText size={14} />} />}
+                      {customer && canAdjust && <TableActionButton label="Adjust AR" tone="amber" title="Post a receivable balance adjustment" onClick={() => setAdjustmentCustomer(customer)} icon={<SlidersHorizontal size={14} />} />}
                     </div></TableCell>
                   </TableRow>
-                ))}
+                );})}
               </TableBody>
             </Table>
           </div>
