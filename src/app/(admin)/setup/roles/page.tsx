@@ -72,6 +72,10 @@ const CANONICAL_PERMISSIONS: { key: string; label: string; group: string }[] = [
   { key: "setup.foods.create", label: "Create Animal Feeds", group: "Masters: Animal Feeds" },
   { key: "setup.foods.update", label: "Update Animal Feeds", group: "Masters: Animal Feeds" },
   { key: "setup.foods.delete", label: "Delete Animal Feeds", group: "Masters: Animal Feeds" },
+  { key: "setup.food_categories.view", label: "View Food Categories", group: "Masters: Food Categories" },
+  { key: "setup.food_categories.create", label: "Create Food Categories", group: "Masters: Food Categories" },
+  { key: "setup.food_categories.update", label: "Update Food Categories", group: "Masters: Food Categories" },
+  { key: "setup.food_categories.delete", label: "Delete Food Categories", group: "Masters: Food Categories" },
 
   // Business Masters: Medicines
   { key: "setup.medicines.view", label: "View Veterinary Medicines", group: "Masters: Medicines" },

@@ -21,7 +21,6 @@ import {
 
 const kinds: { key: AnimalClassificationKind; label: string }[] = [
   { key: "animal-types", label: "Types" },
-  { key: "animal-categories", label: "Categories" },
   { key: "animal-breeds", label: "Breeds" },
 ];
 
@@ -34,16 +33,15 @@ export default function AnimalClassificationsPage() {
   const [typeId, setTypeId] = useState("");
   const queryArgs = { params: { per_page: 100 } };
   const { data: typesResponse, isLoading: typesLoading } = useGetAnimalClassificationsQuery({ kind: "animal-types", ...queryArgs });
-  const { data: categoriesResponse, isLoading: categoriesLoading } = useGetAnimalClassificationsQuery({ kind: "animal-categories", ...queryArgs });
   const { data: breedsResponse, isLoading: breedsLoading } = useGetAnimalClassificationsQuery({ kind: "animal-breeds", ...queryArgs });
   const [createRecord, { isLoading: creating }] = useCreateAnimalClassificationMutation();
   const [updateRecord, { isLoading: updating }] = useUpdateAnimalClassificationMutation();
   const [toggleRecord] = useToggleAnimalClassificationMutation();
   const [deleteRecord] = useDeleteAnimalClassificationMutation();
   const types = typesResponse?.data || [];
-  const sourceRows = kind === "animal-types" ? types : kind === "animal-categories" ? categoriesResponse?.data || [] : breedsResponse?.data || [];
+  const sourceRows = kind === "animal-types" ? types : breedsResponse?.data || [];
   const rows = typeFilter && kind !== "animal-types" ? sourceRows.filter((row) => String(row.animal_type_id) === typeFilter) : sourceRows;
-  const loading = kind === "animal-types" ? typesLoading : kind === "animal-categories" ? categoriesLoading : breedsLoading;
+  const loading = kind === "animal-types" ? typesLoading : breedsLoading;
   const needsType = kind !== "animal-types";
 
   const openCreate = () => {
@@ -93,7 +91,7 @@ export default function AnimalClassificationsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2"><PawPrint className="text-green-700" size={25} /><div><h1 className="text-2xl font-bold text-gray-900 dark:text-white">Animal Classifications</h1><p className="text-sm text-gray-500">Manage animal types, categories, and breeds used when creating animals.</p></div></div>
+        <div className="flex items-center gap-2"><PawPrint className="text-green-700" size={25} /><div><h1 className="text-2xl font-bold text-gray-900 dark:text-white">Animal Classifications</h1><p className="text-sm text-gray-500">Manage animal types and breeds used when creating animals.</p></div></div>
         <Button onClick={openCreate}><Plus size={16} className="mr-1 inline" /> Add {kinds.find((item) => item.key === kind)?.label.slice(0, -1)}</Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">

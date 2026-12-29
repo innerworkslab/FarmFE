@@ -311,7 +311,6 @@ export default function LmsDashboard() {
                       <th className="pb-3.5">CODE</th>
                       <th className="pb-3.5">FEED NAME</th>
                       <th className="pb-3.5">CATEGORY</th>
-                      <th className="pb-3.5">TARGET</th>
                       <th className="pb-3.5 text-right">STATUS</th>
                     </tr>
                   </thead>
@@ -325,10 +324,7 @@ export default function LmsDashboard() {
                           {f.name}
                         </td>
                         <td className="py-3.5 text-gray-500 capitalize">
-                          {f.category}
-                        </td>
-                        <td className="py-3.5 text-gray-500 capitalize">
-                          {f.target_animal_type || "All"}
+                          {f.food_category?.name || "-"}
                         </td>
                         <td className="py-3.5 text-right">
                           <span

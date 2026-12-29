@@ -60,6 +60,8 @@ const AppSidebar: React.FC = () => {
   const searchParams = useSearchParams();
   const canViewReceivables = useCheckPermission("financial.receivables.view");
   const canViewPayables = useCheckPermission("financial.payables.view");
+  const canViewFoodCategories =
+    useCheckPermission("setup.food_categories.view") || useCheckPermission("setup.foods.view");
   const { data: cashbooksResponse } = useGetCashbooksQuery({ per_page: 100 });
   const sidebarCashbooks = (cashbooksResponse?.data ?? []).filter((cashbook) => cashbook.status === "active");
   const currentTab = searchParams.get("tab");
@@ -272,6 +274,7 @@ const AppSidebar: React.FC = () => {
           ...(canViewPayables ? [{ name: "Supplier AP", path: "/setup/supplier-ap", icon: <BookOpen size={14} /> }] : []),
           { name: "UOMs", path: "/setup/uoms", icon: <Ruler size={14} /> },
           { name: "Foods", path: "/setup/foods", icon: <Wheat size={14} /> },
+          ...(canViewFoodCategories ? [{ name: "Food Categories", path: "/setup/food-categories", icon: <Tags size={14} /> }] : []),
           { name: "Medicines", path: "/setup/medicines", icon: <Pill size={14} /> },
           { name: "Animals", path: "/setup/animals", icon: <PawPrint size={14} /> },
           { name: "Animal Classifications", path: "/setup/animal-classifications", icon: <PawPrint size={14} /> },
@@ -283,7 +286,7 @@ const AppSidebar: React.FC = () => {
         ],
       },
     ],
-    [canViewReceivables, canViewPayables]
+    [canViewReceivables, canViewPayables, canViewFoodCategories]
   );
 
   const isActive = useCallback(

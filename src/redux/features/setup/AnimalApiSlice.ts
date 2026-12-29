@@ -7,13 +7,10 @@ export interface Animal {
   code: string;
   name: string;
   type?: string;
-  category?: string;
   breed?: string;
   animal_type_id?: number;
-  animal_category_id?: number;
   animal_breed_id?: number;
   animal_type?: { id: number; name: string };
-  animal_category?: { id: number; name: string };
   animal_breed?: { id: number; name: string };
   gender: "male" | "female" | "mixed";
   tracking_type: "individual" | "batch";
@@ -48,7 +45,6 @@ export interface SingleAnimalResponse {
 export interface AnimalPayload {
   name: string;
   animal_type_id: number;
-  animal_category_id: number;
   animal_breed_id: number;
   gender: "male" | "female" | "mixed";
   tracking_type: "individual" | "batch";
@@ -72,7 +68,6 @@ export interface AnimalListParams {
   page?: number;
   search?: string;
   animal_type_id?: number;
-  animal_category_id?: number;
   animal_breed_id?: number;
   tracking_type?: "individual" | "batch";
 }
@@ -89,7 +84,6 @@ export const animalApiSlice = farmApi.injectEndpoints({
         if (params?.page) queryParams.append("page", params.page.toString());
         if (params?.search) queryParams.append("search", params.search);
         if (params?.animal_type_id) queryParams.append("animal_type_id", String(params.animal_type_id));
-        if (params?.animal_category_id) queryParams.append("animal_category_id", String(params.animal_category_id));
         if (params?.animal_breed_id) queryParams.append("animal_breed_id", String(params.animal_breed_id));
         if (params?.tracking_type) queryParams.append("tracking_type", params.tracking_type);
         const str = queryParams.toString();

@@ -54,6 +54,7 @@ export const farmApi = createApi({
     "suppliers",
     "uoms",
     "foods",
+    "foodCategories",
     "medicines",
     "animals",
     "animalClassifications",

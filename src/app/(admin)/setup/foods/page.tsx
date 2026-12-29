@@ -9,6 +9,7 @@ import {
   useDeleteFoodMutation,
   Food,
   FoodPayload,
+  useGetFoodCategoriesQuery,
 } from "@/redux/features/setup/FoodApiSlice";
 import { useGetUomsQuery } from "@/redux/features/setup/UomApiSlice";
 import { useGetSuppliersQuery } from "@/redux/features/setup/SupplierApiSlice";
@@ -29,24 +30,17 @@ type FoodForm = Omit<FoodPayload, "purchase_price" | "uom_conversion"> & {
   uom_conversion: string;
 };
 
-const formatTargetAnimalType = (value?: string | null) => {
-  const normalized = value?.trim();
-  if (!normalized || /^all(?:[\s_-]*animals?)?$/i.test(normalized)) return "All Animals";
-
-  return normalized
-    .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
-};
-
 export default function FoodsPage() {
   const [search, setSearch] = useState("");
   const { data, isLoading, refetch } = useGetFoodsQuery({ search: search || undefined });
   const { data: uomsData } = useGetUomsQuery();
   const { data: suppliersData } = useGetSuppliersQuery();
+  const { data: categoriesData } = useGetFoodCategoriesQuery({ status: "active", per_page: 100 });
 
   const foods = data?.data || [];
   const uoms = uomsData?.data || [];
   const suppliers = suppliersData?.data || [];
+  const categories = categoriesData?.data || [];
 
   const [createFood, { isLoading: isCreating }] = useCreateFoodMutation();
   const [updateFood, { isLoading: isUpdating }] = useUpdateFoodMutation();
@@ -59,8 +53,7 @@ export default function FoodsPage() {
 
   const [form, setForm] = useState<FoodForm>({
     name: "",
-    category: "feed",
-    target_animal_type: "cattle",
+    food_category_id: 0,
     purchase_price: "10",
     uom_conversion: "1",
     consumption_uom_id: 1,
@@ -77,8 +70,7 @@ export default function FoodsPage() {
     setEditingItem(null);
     setForm({
       name: "",
-      category: "feed",
-      target_animal_type: "cattle",
+      food_category_id: categories[0]?.id || 0,
       purchase_price: "0",
       uom_conversion: "1",
       consumption_uom_id: defaultUomId,
@@ -96,8 +88,7 @@ export default function FoodsPage() {
     setEditingItem(item);
     setForm({
       name: item.name,
-      category: item.category || "feed",
-      target_animal_type: item.target_animal_type || "",
+      food_category_id: item.food_category_id || item.food_category?.id || 0,
       purchase_price: String(item.purchase_price ?? 0),
       uom_conversion: String(item.unit_roles?.conversion_factor ?? item.uom_conversion ?? 1),
       consumption_uom_id: item.consumption_uom_id || 1,
@@ -119,7 +110,6 @@ export default function FoodsPage() {
     }
     const payload: FoodPayload = {
       ...form,
-      target_animal_type: form.target_animal_type || "any",
       purchase_price: Number(form.purchase_price),
       uom_conversion: Number(form.uom_conversion),
     };
@@ -239,12 +229,6 @@ export default function FoodsPage() {
                   </TableCell>
                   <TableCell
                     isHeader
-                    className="px-5 py-3 text-start text-gray-500 font-medium text-xs"
-                  >
-                    Target Animal Type
-                  </TableCell>
-                  <TableCell
-                    isHeader
                     className="px-5 py-3 text-right text-gray-500 font-medium text-xs"
                   >
                     Price
@@ -279,11 +263,8 @@ export default function FoodsPage() {
                     <TableCell className="px-5 py-3.5 text-gray-900 dark:text-white text-sm">
                       {item.name}
                     </TableCell>
-                    <TableCell className="px-5 py-3.5 text-gray-500 text-sm capitalize">
-                      {item.category}
-                    </TableCell>
                     <TableCell className="px-5 py-3.5 text-gray-500 text-sm">
-                      {formatTargetAnimalType(item.target_animal_type)}
+                      {item.food_category?.name || categoriesData?.data?.find((category) => category.id === item.food_category_id)?.name || "-"}
                     </TableCell>
                     <TableCell className="px-5 py-3.5 text-right text-gray-500 text-sm font-mono tabular-nums">
                       {item.purchase_price}
@@ -366,33 +347,11 @@ export default function FoodsPage() {
                   Category <span className="text-red-500 dark:text-red-400">*</span>
                 </label>
                 <Select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  options={[
-                    { value: "feed", label: "Feed" },
-                    { value: "supplement", label: "Supplement" },
-                    { value: "mineral", label: "Mineral" },
-                    { value: "other", label: "Other" },
-                  ]}
+                  value={form.food_category_id}
+                  onChange={(e) => setForm({ ...form, food_category_id: Number(e.target.value) })}
+                  options={categories.map((category) => ({ value: String(category.id), label: category.name }))}
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Target Animal Type
-                </label>
-                <Select
-                  value={form.target_animal_type || ""}
-                  onChange={(e) => setForm({ ...form, target_animal_type: e.target.value })}
-                  options={[
-                    { value: "", label: "All Animals" },
-                    { value: "cattle", label: "Cattle" },
-                    { value: "poultry", label: "Poultry" },
-                    { value: "swine", label: "Swine" },
-                    { value: "goat", label: "Goat" },
-                    { value: "sheep", label: "Sheep" },
-                  ]}
-                />
+                {categories.length === 0 && <p className="mt-1 text-xs text-amber-600">Create an active food category before adding food.</p>}
               </div>
             </div>
 
@@ -510,7 +469,7 @@ export default function FoodsPage() {
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={isCreating || isUpdating}>
+              <Button type="submit" size="sm" disabled={isCreating || isUpdating || !form.food_category_id}>
                 {isCreating || isUpdating
                   ? "Saving..."
                   : editingItem

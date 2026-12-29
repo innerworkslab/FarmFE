@@ -1,6 +1,6 @@
 import { farmApi } from "@/redux/services/farmApi";
 
-export type AnimalClassificationKind = "animal-types" | "animal-categories" | "animal-breeds";
+export type AnimalClassificationKind = "animal-types" | "animal-breeds";
 
 export interface AnimalClassification {
   id: number;

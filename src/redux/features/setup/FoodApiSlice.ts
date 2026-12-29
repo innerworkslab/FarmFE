@@ -6,8 +6,8 @@ export interface Food {
   id: number;
   code: string;
   name: string;
-  category: "feed" | "supplement" | "other" | string;
-  target_animal_type?: string | null;
+  food_category_id: number;
+  food_category?: FoodCategory | null;
   purchase_price: string | number;
   unit_roles?: { base_unit: { id: number; name: string; code: string }; conversion_unit: { id: number; name: string; code: string }; conversion_factor: string | number; conversion_direction: string };
   uom_conversion: number;
@@ -48,8 +48,7 @@ export interface SingleFoodResponse {
 export interface FoodPayload {
   code?: string;
   name: string;
-  category: string;
-  target_animal_type?: string | null;
+  food_category_id: number;
   purchase_price?: number;
   uom_conversion: number;
   consumption_uom_id: number;
@@ -59,6 +58,25 @@ export interface FoodPayload {
   batch_tracking: boolean;
   expiry_tracking: boolean;
   status?: "active" | "inactive";
+}
+
+export interface FoodCategory {
+  id: number;
+  name: string;
+  status: "active" | "inactive" | string;
+  version?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface FoodCategoryListResponse {
+  data: FoodCategory[];
+  meta?: { current_page?: number; last_page?: number; per_page?: number; total?: number; [key: string]: unknown };
+}
+
+export interface FoodCategoryResponse {
+  data: FoodCategory;
+  message?: string;
 }
 
 export const foodApiSlice = farmApi.injectEndpoints({
@@ -119,6 +137,34 @@ export const foodApiSlice = farmApi.injectEndpoints({
       }),
       invalidatesTags: ["foods"],
     }),
+
+    getFoodCategories: builder.query<FoodCategoryListResponse, { status?: string; search?: string; per_page?: number } | void>({
+      query: (params) => {
+        const query = new URLSearchParams();
+        if (params?.status) query.set("status", params.status);
+        if (params?.search) query.set("search", params.search);
+        if (params?.per_page) query.set("per_page", String(params.per_page));
+        const value = query.toString();
+        return `setup/food-categories${value ? `?${value}` : ""}`;
+      },
+      providesTags: ["foodCategories"],
+    }),
+    createFoodCategory: builder.mutation<FoodCategoryResponse, { name: string }>({
+      query: (body) => ({ url: "setup/food-categories", method: "POST", body }),
+      invalidatesTags: ["foodCategories"],
+    }),
+    updateFoodCategory: builder.mutation<FoodCategoryResponse, { id: number; name: string }>({
+      query: ({ id, ...body }) => ({ url: `setup/food-categories/${id}`, method: "POST", body }),
+      invalidatesTags: ["foodCategories", "foods"],
+    }),
+    toggleFoodCategoryStatus: builder.mutation<FoodCategoryResponse, number>({
+      query: (id) => ({ url: `setup/food-categories/${id}/toggle-status`, method: "POST" }),
+      invalidatesTags: ["foodCategories", "foods"],
+    }),
+    deleteFoodCategory: builder.mutation<{ message: string }, number>({
+      query: (id) => ({ url: `setup/food-categories/${id}`, method: "DELETE" }),
+      invalidatesTags: ["foodCategories", "foods"],
+    }),
   }),
 });
 
@@ -129,4 +175,9 @@ export const {
   useUpdateFoodMutation,
   useToggleFoodStatusMutation,
   useDeleteFoodMutation,
+  useGetFoodCategoriesQuery,
+  useCreateFoodCategoryMutation,
+  useUpdateFoodCategoryMutation,
+  useToggleFoodCategoryStatusMutation,
+  useDeleteFoodCategoryMutation,
 } = foodApiSlice;
