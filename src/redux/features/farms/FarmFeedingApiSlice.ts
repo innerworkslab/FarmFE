@@ -15,7 +15,6 @@ export interface FarmFeedingLinePayload {
   food_item_id: number;
   inventory_id: number;
   stock_lot_id?: number | null;
-  source_location: string;
   stock_uom_id: number;
   quantity: number;
   wastage_quantity: number;
@@ -36,6 +35,7 @@ export interface FarmFeedingPayload {
 export interface FarmFeedingLine extends FarmFeedingLinePayload {
   id: number;
   line_number: number;
+  source_location?: string;
   food?: { id: number; code: string; name: string; category: string } | null;
   stock_lot?: {
     id: number;

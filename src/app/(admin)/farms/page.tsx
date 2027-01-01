@@ -499,8 +499,8 @@ function AnimalTable({
               <TableCell className="px-5 py-3.5 text-sm text-gray-500">
                 {value(
                   animal.location?.name ||
-                    animal.location?.pen_cage_pond ||
-                    animal.location?.house_barn
+                    animal.location?.pen_cage_pond?.name ||
+                    animal.location?.house_barn?.name
                 )}
               </TableCell>
               <TableCell className="px-5 py-3.5 text-right text-sm font-semibold tabular-nums text-gray-900 dark:text-white">

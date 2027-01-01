@@ -293,7 +293,6 @@ export default function InventoryPage() {
   const itemOptionsByCategory = {
     food: inventoryItems.filter((item) => item.category === "food").map(namedOption),
     medicine: inventoryItems.filter((item) => item.category === "medicine").map(namedOption),
-    animal: inventoryItems.filter((item) => item.category === "animal").map(namedOption),
     equipment: inventoryItems.filter((item) => item.category === "equipment").map(namedOption),
   };
 
@@ -1030,7 +1029,6 @@ function InventoryActionModal({
                     options={[
                       { value: "food", label: "food" },
                       { value: "medicine", label: "medicine" },
-                      { value: "animal", label: "animal" },
                       { value: "equipment", label: "equipment" },
                     ]}
                   />

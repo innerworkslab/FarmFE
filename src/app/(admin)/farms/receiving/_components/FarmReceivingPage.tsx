@@ -30,7 +30,7 @@ import {
 type Mode = "batch" | "individual";
 type AnimalInvoiceFilter = "all" | Mode;
 type FarmInvoiceLineDraft = { category: string; item_id: number; purchase_uom_id: number; stock_uom_id: number; conversion_factor: number; quantity: number; unit_price: number; discount_type: string; discount_value: number; tax_rate: number; foc_type: string; foc_value: number; target_inventory_id: number; target_farm_information_id: number; item_name: string; item_code: string };
-type FarmReceiptLineDraft = { purchase_invoice_line_id: number; accepted_quantity: number; accepted_foc_quantity: number; rejected_quantity: number; rejection_reason: string; target_inventory_id: number; target_farm_information_id?: number; metadata: Record<string, unknown>; item_name: string; item_code: string; category: string };
+type FarmReceiptLineDraft = { purchase_invoice_line_id: number; accepted_quantity: number; accepted_foc_quantity: number; rejected_quantity: number; rejection_reason: string; target_pen_cage_pond_id?: number; target_farm_information_id?: number; metadata: Record<string, unknown>; item_name: string; item_code: string; category: string };
 type Identity = { rfid: string; gender: string; date_of_birth: string; weight: string; weight_uom: string; serial_number: string; asset_tag: string; condition: string; foc: boolean };
 const today = () => new Date().toLocaleDateString("en-CA");
 const input = "h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm outline-none focus:border-green-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
@@ -67,7 +67,8 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
   const [farmId, setFarmId] = useState("");
   const [branchId, setBranchId] = useState("");
   const [supplierId, setSupplierId] = useState("");
-  const [inventoryId, setInventoryId] = useState("");
+  const [targetHouseBarnId, setTargetHouseBarnId] = useState("");
+  const [targetPenCagePondId, setTargetPenCagePondId] = useState("");
   const [itemId, setItemId] = useState("");
   const [invoiceLines, setInvoiceLines] = useState<FarmInvoiceLineDraft[]>([]);
   const [invoiceDate, setInvoiceDate] = useState(today);
@@ -124,6 +125,8 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
   const countUomId = uomsResponse?.data.find((uom) => uom.status === "active" && uom.code === "HEAD-FARM")?.id ?? uomsResponse?.data.find((uom) => uom.status === "active" && uom.category === "count")?.id;
   const itemStockUomId = (item?: InventoryItem) => item?.stock_uom_id || Number(item?.purchase_uom_id) || countUomId;
   const farm = farms.find((item) => String(item.id) === farmId);
+  const farmHouseBarns = (farm?.house_barns || []).filter((item) => item.status === "active");
+  const farmPenCagePonds = (farm?.pen_cage_ponds || []).filter((item) => item.status === "active" && item.house_barn_id === Number(targetHouseBarnId));
   const selectedItem = itemsResponse?.data.find((item) => String(item.id) === itemId);
   const eligibleItems = (itemsResponse?.data || []).filter((item) => animalMasters?.data.some((animal) => animal.id === item.itemable_id && animal.tracking_type === mode));
   const farmCategories = ["animal"];
@@ -169,7 +172,6 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     setBranchId(String(invoice.branch_id || ""));
     if (!line) return;
     setFarmId(String(line.target_farm_information_id || ""));
-    setInventoryId(String(line.target_inventory_id || ""));
     setInvoiceLines(lines.map((invoiceLine) => {
       const item = itemsResponse?.data.find((inventoryItem) => inventoryItem.id === invoiceLine.item_id);
       const stockUomId = Number(invoiceLine.stock_uom_id || item?.stock_uom_id || Number(item?.purchase_uom_id) || countUomId || 0);
@@ -205,7 +207,7 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
         accepted_foc_quantity: Number(line.accepted_foc_quantity || 0),
         rejected_quantity: Number(line.rejected_quantity || 0),
         rejection_reason: line.rejection_reason || "",
-        target_inventory_id: Number(line.target_inventory_id || 0),
+        target_pen_cage_pond_id: line.target_pen_cage_pond_id ? Number(line.target_pen_cage_pond_id) : undefined,
         ...(line.target_farm_information_id ? { target_farm_information_id: Number(line.target_farm_information_id) } : {}),
         metadata: line.metadata && typeof line.metadata === "object" ? line.metadata as Record<string, unknown> : {},
         item_name: item?.name || inventoryItem?.name || `Item ${line.item_id}`,
@@ -213,6 +215,7 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
         category: String(line.category),
       };
     });
+    if (lines[0]?.target_farm_information_id) setFarmId(String(lines[0].target_farm_information_id));
     setReceiptLines(lines);
     setEditingReceiptLineIndex(null);
   }, [editingReceiptQuery.data?.data, invoicesResponse?.data, itemsResponse?.data]);
@@ -227,7 +230,8 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     setAccepted("");
     setRejectedQuantity("0");
     setAcceptedFoc("");
-    setInventoryId(String(line?.target_inventory_id ?? ""));
+    setTargetHouseBarnId("");
+    setTargetPenCagePondId("");
     setFarmId(String(line?.target_farm_information_id ?? ""));
     setIdentities([]);
     if (line) setMode(modeForInvoiceLine(line));
@@ -239,7 +243,8 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     setAccepted("");
     setRejectedQuantity("0");
     setAcceptedFoc("");
-    setInventoryId(String(line.target_inventory_id ?? ""));
+    setTargetHouseBarnId("");
+    setTargetPenCagePondId("");
     setFarmId(String(line.target_farm_information_id ?? ""));
     setIdentities([]);
     setMode(modeForInvoiceLine(line));
@@ -270,7 +275,6 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     const line = invoiceLines[index];
     setMode("batch");
     setItemId(String(line.item_id));
-    setInventoryId(String(line.target_inventory_id));
     setFarmId(String(line.target_farm_information_id));
     setQuantity(String(line.quantity));
     setFocQuantity(String(line.foc_value));
@@ -291,7 +295,7 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     }, editInvoiceId ? "Purchase invoice updated." : "Purchase invoice created.");
   };
   const addReceiptLine = () => {
-    if (!selectedInvoice || !selectedLine || !inventoryId || Number(accepted) < 0 || Number(acceptedFoc) < 0 || Number(rejectedQuantity) < 0 || Number(accepted) + Number(acceptedFoc) + Number(rejectedQuantity) <= 0) return toast.error("Select an invoice item, target warehouse, then enter accepted, FOC, or rejected quantity.");
+    if (!selectedInvoice || !selectedLine || !targetHouseBarnId || !targetPenCagePondId || Number(accepted) < 0 || Number(acceptedFoc) < 0 || Number(rejectedQuantity) < 0 || Number(accepted) + Number(acceptedFoc) + Number(rejectedQuantity) <= 0) return toast.error("Select a House/Barn and one of its Pen/Cage/Pond locations, then enter accepted, FOC, or rejected quantity.");
     if (Number(rejectedQuantity) > 0 && !rejectionReason.trim()) return toast.error("Enter rejection notes for the rejected quantity.");
     if (selectedLine.category === "animal" && (!farm || farm.branch_id !== selectedInvoice.branch_id)) return toast.error("Select a target farm in the invoice branch.");
     if (!Number.isInteger(Number(accepted)) || !Number.isInteger(Number(acceptedFoc)) || !Number.isInteger(Number(rejectedQuantity))) return toast.error("Animals and equipment must be received as whole units.");
@@ -302,7 +306,7 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     const existingLineIndex = receiptLines.findIndex((line) => line.purchase_invoice_line_id === selectedLine.id);
     if (existingLineIndex >= 0 && existingLineIndex !== editingReceiptLineIndex) return toast.error("This invoice item is already in the receipt.");
     const item = itemsResponse?.data.find((candidate) => candidate.id === selectedLine.item_id);
-    const nextLine: FarmReceiptLineDraft = { purchase_invoice_line_id: selectedLine.id, accepted_quantity: Number(accepted), accepted_foc_quantity: Number(acceptedFoc), rejected_quantity: Number(rejectedQuantity), rejection_reason: rejectionReason.trim(), target_inventory_id: Number(inventoryId), ...(farm?.id ? { target_farm_information_id: farm.id } : {}), metadata, item_name: item?.name || `Item ${selectedLine.item_id}`, item_code: item?.code || String(selectedLine.item_id), category: selectedLine.category };
+    const nextLine: FarmReceiptLineDraft = { purchase_invoice_line_id: selectedLine.id, accepted_quantity: Number(accepted), accepted_foc_quantity: Number(acceptedFoc), rejected_quantity: Number(rejectedQuantity), rejection_reason: rejectionReason.trim(), target_pen_cage_pond_id: Number(targetPenCagePondId), ...(farm?.id ? { target_farm_information_id: farm.id } : {}), metadata, item_name: item?.name || `Item ${selectedLine.item_id}`, item_code: item?.code || String(selectedLine.item_id), category: selectedLine.category };
     setReceiptLines((lines) => editingReceiptLineIndex === null ? [...lines, nextLine] : lines.map((line, index) => index === editingReceiptLineIndex ? nextLine : line));
     setEditingReceiptLineIndex(null);
     setSelectedInvoiceLineId("");
@@ -311,6 +315,8 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     setRejectedQuantity("0");
     setRejectionReason("");
     setIdentities([]);
+    setTargetHouseBarnId("");
+    setTargetPenCagePondId("");
   };
   const editReceiptLine = (index: number) => {
     const line = receiptLines[index];
@@ -322,7 +328,10 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
     setAcceptedFoc(String(line.accepted_foc_quantity));
     setRejectedQuantity(String(line.rejected_quantity));
     setRejectionReason(line.rejection_reason || "");
-    setInventoryId(String(line.target_inventory_id));
+    const lineFarm = farms.find((record) => record.id === line.target_farm_information_id);
+    const parentBarnId = lineFarm?.pen_cage_ponds?.find((location) => location.id === line.target_pen_cage_pond_id)?.house_barn_id;
+    setTargetHouseBarnId(parentBarnId ? String(parentBarnId) : "");
+    setTargetPenCagePondId(line.target_pen_cage_pond_id ? String(line.target_pen_cage_pond_id) : "");
     setFarmId(String(line.target_farm_information_id || invoiceLine.target_farm_information_id || ""));
     setMode(modeForInvoiceLine(invoiceLine));
     const rows = (line.metadata.animals || line.metadata.units || []) as Record<string, unknown>[];
@@ -336,7 +345,8 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
   };
   const saveReceipt = () => {
     if (!selectedInvoice || !receiptDate || !receiptLines.length) return toast.error("Select an invoice, add at least one item, and choose a receipt date.");
-    const body = { receipt_number: receiptNumber.trim() || undefined, purchase_invoice_id: selectedInvoice.id, receipt_date: receiptDate, idempotency_key: editingReceiptQuery.data?.data.idempotency_key || crypto.randomUUID(), notes: receiptNotes.trim() || undefined, lines: receiptLines.map((line) => ({ purchase_invoice_line_id: line.purchase_invoice_line_id, accepted_quantity: line.accepted_quantity, accepted_foc_quantity: line.accepted_foc_quantity, rejected_quantity: line.rejected_quantity, ...(line.rejected_quantity > 0 ? { rejection_reason: line.rejection_reason } : {}), target_inventory_id: line.target_inventory_id, ...(line.target_farm_information_id ? { target_farm_information_id: line.target_farm_information_id } : {}), ...(Object.keys(line.metadata).length ? { metadata: line.metadata } : {}) })) };
+    if (receiptLines.some((line) => !line.target_pen_cage_pond_id)) return toast.error("Choose a Pen/Cage/Pond location for every receipt item.");
+    const body = { receipt_number: receiptNumber.trim() || undefined, purchase_invoice_id: selectedInvoice.id, receipt_date: receiptDate, idempotency_key: editingReceiptQuery.data?.data.idempotency_key || crypto.randomUUID(), notes: receiptNotes.trim() || undefined, lines: receiptLines.map((line) => ({ purchase_invoice_line_id: line.purchase_invoice_line_id, accepted_quantity: line.accepted_quantity, accepted_foc_quantity: line.accepted_foc_quantity, rejected_quantity: line.rejected_quantity, ...(line.rejected_quantity > 0 ? { rejection_reason: line.rejection_reason } : {}), target_pen_cage_pond_id: line.target_pen_cage_pond_id, ...(line.target_farm_information_id ? { target_farm_information_id: line.target_farm_information_id } : {}), ...(Object.keys(line.metadata).length ? { metadata: line.metadata } : {}) })) };
     void run(async () => {
       if (editReceiptId) await updateReceipt({ id: editReceiptId, body }).unwrap();
       else await createReceipt(body).unwrap();
@@ -392,8 +402,11 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
         <h3 className="mb-4 text-sm font-bold text-gray-800 dark:text-white">Item {receiptLines.length + 1}</h3>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Field title="Invoice Item"><select className={input} value={selectedInvoiceLineId} disabled={!selectedInvoice} onChange={(event) => selectInvoiceLine(event.target.value)}><option value="">Select item</option>{selectedInvoice?.lines?.filter((line) => farmCategories.includes(line.category) && !receiptLines.some((added, index) => added.purchase_invoice_line_id === line.id && index !== editingReceiptLineIndex) && (remainingQuantity(line) > 0 || remainingFocQuantity(line) > 0)).map((line) => { const item = itemsResponse?.data.find((candidate) => candidate.id === line.item_id); return <option key={line.id} value={line.id}>{item?.code || `Item ${line.item_id}`} · {item?.name || line.category} · Remaining {remainingQuantity(line)} (FOC {remainingFocQuantity(line)})</option>; })}</select></Field>
-          <Field title="Target Warehouse" required><select className={input} value={inventoryId} disabled={!selectedLine} onChange={(event) => setInventoryId(event.target.value)}><option value="">Select warehouse</option>{(inventoriesResponse?.data || []).filter((item) => item.status === "active" && (!selectedInvoice || item.branch_id === selectedInvoice.branch_id) && (!item.allowed_item_categories?.length || !selectedLine || item.allowed_item_categories.includes(selectedLine.category))).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
-          <Field title="Target Farm"><select className={input} value={farmId} disabled={!selectedInvoice} onChange={(event) => setFarmId(event.target.value)}><option value="">{selectedInvoice ? "Select farm" : "Select invoice first"}</option>{farms.filter((farmRecord) => farmRecord.branch_id === selectedInvoice?.branch_id).map((farmRecord) => <option key={farmRecord.id} value={farmRecord.id}>{farmRecord.name}</option>)}</select></Field>
+          <Field title="Target Farm"><select className={input} value={farmId} disabled={!selectedInvoice} onChange={(event) => { setFarmId(event.target.value); setTargetHouseBarnId(""); setTargetPenCagePondId(""); }}><option value="">{selectedInvoice ? "Select farm" : "Select invoice first"}</option>{farms.filter((farmRecord) => farmRecord.branch_id === selectedInvoice?.branch_id).map((farmRecord) => <option key={farmRecord.id} value={farmRecord.id}>{farmRecord.name}</option>)}</select></Field>
+          <Field title="House / Barn" required><select className={input} value={targetHouseBarnId} disabled={!selectedLine || !farm} onChange={(event) => { setTargetHouseBarnId(event.target.value); setTargetPenCagePondId(""); }}><option value="">{farm ? "Select house / barn" : "Select target farm first"}</option>{farmHouseBarns.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></Field>
+          <Field title="Pen / Cage / Pond"><select className={input} value={targetPenCagePondId} disabled={!selectedLine || !farm || !targetHouseBarnId} onChange={(event) => setTargetPenCagePondId(event.target.value)}>{farmPenCagePonds.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></Field>
+          <p className="text-xs text-gray-500 sm:col-span-2 xl:col-span-3">Choose a House / Barn for this animal stock. Choose a Pen / Cage / Pond to place it inside that barn.</p>
+          {farm && farmHouseBarns.length + farmPenCagePonds.length === 0 && <p className="text-xs text-amber-700 sm:col-span-2 xl:col-span-3">Assign a house/barn or pen/cage/pond to this farm in Farm Information first.</p>}
             <Field title="Accepted Quantity"><input className={input} type="text" inputMode="numeric" pattern="[0-9]*" value={accepted} disabled={!selectedLine} onChange={(event) => setAccepted(event.target.value.replace(/\D/g, ""))}/></Field>
           <Field title="Accepted FOC Quantity"><input className={input} type="text" inputMode="numeric" pattern="[0-9]*" value={acceptedFoc} disabled={!selectedLine} onChange={(event) => setAcceptedFoc(event.target.value.replace(/\D/g, ""))}/></Field>
           <Field title="Rejected Quantity"><input className={input} type="number" min="0" step="1" value={rejectedQuantity} disabled={!selectedLine} onChange={(event) => setRejectedQuantity(event.target.value)}/></Field>
@@ -402,7 +415,7 @@ export default function FarmReceivingPage({ tab, invoiceForm = false, receiptFor
       </section>
       {mode === "individual" && selectedLine && <div className="mt-4"><div className="flex items-center gap-3"><p className="text-sm">{count} animal identities required</p><Button size="sm" variant="outline" onClick={setIdentityCount}>Set identity rows</Button></div><div className="mt-3 grid gap-3 sm:grid-cols-2">{identities.map((identity, index) => <div key={index} className="space-y-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700"><b className="text-sm">Animal {index + 1}</b><input className={input} placeholder="RFID" value={identity.rfid} onChange={(event) => updateIdentity(index, "rfid", event.target.value)}/><select className={input} value={identity.gender} onChange={(event) => updateIdentity(index, "gender", event.target.value)}>{["unknown", "female", "male", "mixed"].map((gender) => <option key={gender}>{gender}</option>)}</select><DatePicker id={`farm-receiving-individual-dob-${index}`} label="Date of birth (optional)" defaultDate={identity.date_of_birth || undefined} onChange={(_, value) => updateIdentity(index, "date_of_birth", value)} /><Field title="Weight (optional)"><input className={input} type="number" min="0" step="any" value={identity.weight} onChange={(event) => updateIdentity(index, "weight", event.target.value)}/></Field><select className={input} value={identity.weight_uom} onChange={(event) => updateIdentity(index, "weight_uom", event.target.value)}>{["kg", "g", "lb"].map((unit) => <option key={unit}>{unit}</option>)}</select><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={identity.foc} onChange={(event) => updateIdentity(index, "foc", event.target.checked)}/> FOC animal</label></div>)}</div></div>}
       <div className="mt-4"><Button variant="outline" disabled={busy || !selectedLine} onClick={addReceiptLine}>{editingReceiptLineIndex === null ? "Add item" : "Update item"}</Button></div>
-      <section className="mt-5 rounded-lg border border-gray-200 p-4 dark:border-gray-700"><div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Receipt items</h3><span className="rounded-full bg-gray-100 px-2 py-1 text-xs dark:bg-gray-800">{receiptLines.length}</span></div>{receiptLines.length ? <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Item", "Category", "Accepted", "Rejected", "Target Farm", "Target Warehouse", "Actions"].map((heading) => <TableCell key={heading} isHeader className="px-3 py-2 text-xs text-gray-500">{heading}</TableCell>)}</TableRow></TableHeader><TableBody>{receiptLines.map((line, index) => <TableRow key={line.purchase_invoice_line_id}><TableCell className="px-3 py-3 text-sm font-medium">{line.item_code} · {line.item_name}</TableCell><TableCell className="px-3 py-3 text-sm capitalize">{line.category}</TableCell><TableCell className="px-3 py-3 text-sm">{line.accepted_quantity}{line.accepted_foc_quantity ? ` + ${line.accepted_foc_quantity} FOC` : ""}</TableCell><TableCell className="px-3 py-3 text-sm">{line.rejected_quantity}</TableCell><TableCell className="px-3 py-3 text-sm">{farms.find((farmRecord) => farmRecord.id === line.target_farm_information_id)?.name || "-"}</TableCell><TableCell className="px-3 py-3 text-sm">{inventoriesResponse?.data.find((inventory) => inventory.id === line.target_inventory_id)?.name || `Warehouse #${line.target_inventory_id}`}</TableCell><TableCell className="px-3 py-3"><div className="flex gap-1"><TableActionButton label="Edit" icon={<ReceiptText size={14}/>} onClick={() => editReceiptLine(index)}/><TableActionButton label="Remove" tone="red" icon={<XCircle size={14}/>} onClick={() => setReceiptLines((lines) => lines.filter((entry) => entry.purchase_invoice_line_id !== line.purchase_invoice_line_id))}/></div></TableCell></TableRow>)}</TableBody></Table></div> : <p className="py-5 text-center text-sm text-gray-500">Add invoice items to include them in this receipt.</p>}</section>
+      <section className="mt-5 rounded-lg border border-gray-200 p-4 dark:border-gray-700"><div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Receipt items</h3><span className="rounded-full bg-gray-100 px-2 py-1 text-xs dark:bg-gray-800">{receiptLines.length}</span></div>{receiptLines.length ? <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Item", "Category", "Accepted", "Rejected", "Target Farm", "Farm Location", "Actions"].map((heading) => <TableCell key={heading} isHeader className="px-3 py-2 text-xs text-gray-500">{heading}</TableCell>)}</TableRow></TableHeader><TableBody>{receiptLines.map((line, index) => { const lineFarm = farms.find((item) => item.id === line.target_farm_information_id); const destination = lineFarm?.pen_cage_ponds?.find((item) => item.id === line.target_pen_cage_pond_id)?.name; return <TableRow key={line.purchase_invoice_line_id}><TableCell className="px-3 py-3 text-sm font-medium">{line.item_code} · {line.item_name}</TableCell><TableCell className="px-3 py-3 text-sm capitalize">{line.category}</TableCell><TableCell className="px-3 py-3 text-sm">{line.accepted_quantity}{line.accepted_foc_quantity ? ` + ${line.accepted_foc_quantity} FOC` : ""}</TableCell><TableCell className="px-3 py-3 text-sm">{line.rejected_quantity}</TableCell><TableCell className="px-3 py-3 text-sm">{lineFarm?.name || "-"}</TableCell><TableCell className="px-3 py-3 text-sm">{destination || "Select destination"}</TableCell><TableCell className="px-3 py-3"><div className="flex gap-1"><TableActionButton label="Edit" icon={<ReceiptText size={14}/>} onClick={() => editReceiptLine(index)}/><TableActionButton label="Remove" tone="red" icon={<XCircle size={14}/>} onClick={() => setReceiptLines((lines) => lines.filter((entry) => entry.purchase_invoice_line_id !== line.purchase_invoice_line_id))}/></div></TableCell></TableRow>; })}</TableBody></Table></div> : <p className="py-5 text-center text-sm text-gray-500">Add invoice items to include them in this receipt.</p>}</section>
       <div className="mt-4"><Button disabled={busy || !selectedInvoice || !receiptLines.length || (Boolean(editReceiptId) && editingReceiptQuery.isLoading)} onClick={saveReceipt}>{editReceiptId ? "Update receipt" : "Create receipt"}</Button></div>
     </section>}
     {tab === "invoices" && !invoiceForm && <><div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filter animal purchase invoices">{([["all", "All"], ["batch", "Animal Batch"], ["individual", "Individual Animals"]] as const).map(([filter, label]) => <button key={filter} type="button" aria-pressed={animalInvoiceFilter === filter} onClick={() => setAnimalInvoiceFilter(filter)} className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${animalInvoiceFilter === filter ? "border-green-700 bg-green-700 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"}`}>{label}</button>)}</div><section className={panel}><div className="mb-4"><h2 className="font-semibold">Animal purchase invoices</h2></div>{invoicesError ? <p className="text-sm text-red-600">Unable to load invoices.</p> : filteredAnimalInvoices.length ? <div className="overflow-x-auto"><Table><TableHeader className="border-b border-gray-100 dark:border-white/[0.05]"><TableRow>{["No.", "Invoice", "Date", "Supplier", "Branch", "Status", "Lines", "Actions"].map((head) => <TableCell key={head} isHeader className={`px-5 py-3 text-xs font-medium text-gray-500 ${["No.", "Lines"].includes(head) ? "text-right" : "text-start"}`}>{head}</TableCell>)}</TableRow></TableHeader><TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">{filteredAnimalInvoices.map((invoice, index) => <TableRow key={invoice.id}><TableCell className="px-5 py-3.5 text-right text-sm tabular-nums text-gray-500">{index + 1}</TableCell><TableCell className="px-5 py-3.5 text-sm font-semibold text-gray-900 dark:text-white">{invoice.invoice_number}</TableCell><TableCell className="px-5 py-3.5 text-sm text-gray-500">{invoice.invoice_date}</TableCell><TableCell className="px-5 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300">{suppliersResponse?.data.find((supplier) => supplier.id === invoice.supplier_id)?.name || "-"}</TableCell><TableCell className="px-5 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300">{farms.find((farmItem) => farmItem.branch_id === invoice.branch_id)?.name || "-"}</TableCell><TableCell className="px-5 py-3.5 text-sm"><FarmStatusBadge status={invoice.status}/></TableCell><TableCell className="px-5 py-3.5 text-right text-sm tabular-nums text-gray-500">{invoice.lines?.length || 0}</TableCell><TableCell className="px-5 py-3.5 text-sm"><div className="flex flex-wrap gap-1.5"><TableActionButton label="View" tone="neutral" onClick={() => viewInvoice(invoice)} icon={<Eye size={14}/>}/>{(!invoice.status || ["open", "draft"].includes(invoice.status)) && <TableActionButton label="Confirm" tone="green" disabled={busy || confirmInvoiceState.isLoading} onClick={() => { setConfirmTarget(invoice); setConfirmCashbookId(""); }} icon={<CheckCircle2 size={14}/>}/>} {(!invoice.status || ["open", "draft"].includes(invoice.status)) && <TableActionButton label="Update" tone="neutral" onClick={() => router.push(`/farms/receiving/invoices/create?edit=${invoice.id}`)} icon={<ReceiptText size={14}/>}/>}<a className="inline-flex h-8 items-center rounded-md border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300" href={`/financial/supplier-payments?branch_id=${invoice.branch_id}&invoice_id=${invoice.id}`}>AP / Pay</a>{(!invoice.status || ["open", "draft"].includes(invoice.status)) && <TableActionButton label="Cancel" tone="red" onClick={() => { setCancelTarget(invoice); setCancelReason("Farm purchase invoice cancelled."); }} icon={<XCircle size={14}/>}/>}</div></TableCell></TableRow>)}</TableBody></Table></div> : <p className="py-8 text-center text-sm text-gray-500">{animalInvoiceFilter === "all" ? "No animal purchase invoices found." : `No ${animalInvoiceFilter === "batch" ? "animal batch" : "individual animal"} invoices found.`}</p>}</section></>}

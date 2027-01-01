@@ -44,7 +44,6 @@ type FeedingForm = {
   food_item_id: string;
   inventory_id: string;
   stock_lot_id: string;
-  source_location: string;
   stock_uom_id: string;
   quantity: string;
   wastage_quantity: string;
@@ -63,7 +62,6 @@ const blankForm: FeedingForm = {
   food_item_id: "",
   inventory_id: "",
   stock_lot_id: "",
-  source_location: "",
   stock_uom_id: "",
   quantity: "",
   wastage_quantity: "",
@@ -106,7 +104,6 @@ const toForm = (item: FarmFeeding): FeedingForm => {
     food_item_id: String(line?.food_item_id || ""),
     inventory_id: String(line?.inventory_id || ""),
     stock_lot_id: String(line?.stock_lot_id || ""),
-    source_location: line?.source_location || "",
     stock_uom_id: String(line?.stock_uom_id || ""),
     quantity: String(line?.quantity || ""),
     wastage_quantity: String(line?.wastage_quantity || 0),
@@ -125,7 +122,6 @@ const toPayload = (form: FeedingForm): FarmFeedingPayload => ({
       food_item_id: Number(form.food_item_id),
       inventory_id: Number(form.inventory_id),
       ...(form.stock_lot_id.startsWith("balance:") ? { stock_lot_id: null } : { stock_lot_id: Number(form.stock_lot_id) }),
-      source_location: form.source_location,
       stock_uom_id: Number(form.stock_uom_id),
       quantity: Number(form.quantity),
       wastage_quantity: Number(form.wastage_quantity),
@@ -214,13 +210,21 @@ export default function FarmFeedingsPage() {
       .filter(Boolean)
       .join(" · "),
   }));
+  const feedingFarmOptions = (farms?.data || [])
+    .filter((farm) => !form.branch_id || farm.branch_id === Number(form.branch_id))
+    .map((farm) => ({
+      value: String(farm.id),
+      label: [farm.name, farm.branch?.name, farm.house_barn?.name, farm.pen_cage_pond?.name]
+        .filter(Boolean)
+        .join(" · "),
+    }));
   const animalOptions = (animals?.data || []).map((animal) => ({
     value: String(animal.id),
     trackingType: animal.tracking_type,
     label: [
       animal.display_name || animal.name,
       animal.tracking_type,
-      animal.location?.name || animal.location?.pen_cage_pond,
+      animal.location?.name || animal.location?.pen_cage_pond?.name || animal.location?.house_barn?.name,
     ]
       .filter(Boolean)
       .join(" · "),
@@ -274,19 +278,23 @@ export default function FarmFeedingsPage() {
       branch_id: farm?.branch_id ? String(farm.branch_id) : current.branch_id,
       animal_balance_id: "",
       animal_balance_ids: [],
-      source_location: "",
+    }));
+  };
+  const selectBranch = (branchId: string) => {
+    setForm((current) => ({
+      ...current,
+      branch_id: branchId,
+      farm_information_id: "",
+      animal_balance_id: "",
+      animal_balance_ids: [],
+      inventory_id: "",
+      stock_lot_id: "",
     }));
   };
   const selectAnimal = (animalBalanceId: string) => {
-    const animal = animals?.data.find((item) => item.id === Number(animalBalanceId));
     setForm((current) => ({
       ...current,
       animal_balance_id: animalBalanceId,
-      source_location:
-        animal?.location?.name ||
-        animal?.location?.pen_cage_pond ||
-        animal?.location?.house_barn ||
-        current.source_location,
     }));
   };
   const selectFood = (foodId: string) => {
@@ -305,7 +313,6 @@ export default function FarmFeedingsPage() {
     setForm((current) => ({
       ...current,
       stock_lot_id: stockLotId,
-      source_location: balance?.location ? String(balance.location) : current.source_location,
       stock_uom_id: balance?.stock_uom_id ? String(balance.stock_uom_id) : current.stock_uom_id,
     }));
   };
@@ -386,7 +393,6 @@ export default function FarmFeedingsPage() {
       Number(item.branch_id) === Number(form.branch_id) &&
       Number(item.inventory_id) === Number(form.inventory_id) &&
       Number(item.farm_information_id) === Number(form.farm_information_id) &&
-      String(item.location) === form.source_location &&
       Number(item.stock_uom_id) === Number(form.stock_uom_id)
   );
   const availableQuantity = selectedBalance
@@ -629,7 +635,7 @@ export default function FarmFeedingsPage() {
         availableQuantity={availableQuantity}
         quantityExceedsStock={quantityExceedsStock}
         branchOptions={(branches?.data || []).map(named)}
-        farmOptions={farmOptions}
+        farmOptions={feedingFarmOptions}
         animalOptions={animalOptions}
         foodOptions={(foods?.data || []).map(named)}
         inventoryOptions={inventoryOptions}
@@ -639,6 +645,7 @@ export default function FarmFeedingsPage() {
           label: `${item.code} - ${item.name} (${item.symbol})`,
         }))}
         onChange={setField}
+        onBranchChange={selectBranch}
         onFarmChange={selectFarm}
         onAnimalChange={selectAnimal}
         onGroupChange={(ids) => setForm((current) => ({ ...current, animal_balance_ids: ids, animal_balance_id: ids.length ? "" : current.animal_balance_id }))}
@@ -684,6 +691,7 @@ function FeedingFormModal({
   lotOptions,
   uomOptions,
   onChange,
+  onBranchChange,
   onFarmChange,
   onAnimalChange,
   onGroupChange,
@@ -706,6 +714,7 @@ function FeedingFormModal({
   lotOptions: Option[];
   uomOptions: Option[];
   onChange: (key: keyof FeedingForm, value: string) => void;
+  onBranchChange: (value: string) => void;
   onFarmChange: (value: string) => void;
   onAnimalChange: (value: string) => void;
   onGroupChange: (ids: string[]) => void;
@@ -737,7 +746,7 @@ function FeedingFormModal({
           <Field label="Branch" required>
             <Select
               value={form.branch_id}
-              onChange={(e) => onChange("branch_id", e.target.value)}
+              onChange={(e) => onBranchChange(e.target.value)}
               options={branchOptions}
               placeholder="Select branch"
             />
@@ -779,14 +788,6 @@ function FeedingFormModal({
               onChange={(e) => onLotChange(e.target.value)}
               options={lotOptions}
               placeholder="Select stock lot"
-            />
-          </Field>
-          <Field label="Source Location" required>
-            <Input
-              value={form.source_location}
-              onChange={(e) => onChange("source_location", e.target.value)}
-              placeholder="e.g. Pen F1"
-              disabled={Boolean(form.stock_lot_id)}
             />
           </Field>
           <Field label="Stock UOM" required>

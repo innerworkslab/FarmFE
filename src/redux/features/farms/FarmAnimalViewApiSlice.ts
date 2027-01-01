@@ -27,8 +27,8 @@ export interface FarmAnimalViewQuery {
 
 export interface FarmAnimalLocation {
   name?: string | null;
-  house_barn?: string | null;
-  pen_cage_pond?: string | null;
+  house_barn?: { id: number; name: string } | null;
+  pen_cage_pond?: { id: number; name: string } | null;
 }
 
 export interface FarmAnimalViewRow {
@@ -56,7 +56,8 @@ export interface FarmAnimalViewRow {
   available_quantity?: number | string | null;
   reserved_quantity?: number | string | null;
   farm_information_id?: number | null;
-  inventory_id?: number | null;
+  house_barn_id?: number | null;
+  pen_cage_pond_id?: number | null;
   location?: FarmAnimalLocation | null;
   stock_lot_id?: number | null;
   health_status?: string | null;

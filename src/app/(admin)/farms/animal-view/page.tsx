@@ -311,8 +311,8 @@ export default function FarmAnimalViewPage() {
                   <TableCell className={tableCellClass}>
                     {value(
                       animal.location?.name ||
-                        animal.location?.pen_cage_pond ||
-                        animal.location?.house_barn
+                        animal.location?.pen_cage_pond?.name ||
+                        animal.location?.house_barn?.name
                     )}
                   </TableCell>
                   <TableCell className="px-5 py-3.5 text-right text-sm font-semibold tabular-nums text-gray-900 dark:text-white">
@@ -384,7 +384,7 @@ function AnimalDetailModal({
         ["Breed", animal.breed],
         ["Gender", animal.gender],
         ["Life stage", animal.life_stage],
-        ["Location", animal.location?.name || animal.location?.pen_cage_pond],
+        ["Location", animal.location?.name || animal.location?.pen_cage_pond?.name || animal.location?.house_barn?.name],
         ["Current quantity", animal.current_quantity],
         ["Available quantity", animal.available_quantity],
         ["Health status", animal.health_status],

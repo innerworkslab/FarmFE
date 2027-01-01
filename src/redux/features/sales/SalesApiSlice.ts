@@ -19,6 +19,7 @@ export interface SaleCustomer {
 export interface SaleFarm { id: number; name: string; branch_id: number; branch?: { id: number; name: string } }
 export interface SaleBatch {
   id: number; batch_number?: string; animal_type?: string; item_name?: string;
+  house_barn_id?: number | null; pen_cage_pond_id?: number | null; location?: string | null;
   branch_id: number; farm_information_id: number; on_hand_quantity: number | string;
   reserved_quantity: number | string; available_quantity: number | string; health_status?: string | null;
   item?: { id?: number; name?: string; code?: string } | null;
@@ -83,7 +84,7 @@ export const salesApiSlice = farmApi.injectEndpoints({
       query: ({ id, body }) => ({ url: `sales/${id}`, method: "POST", body }), invalidatesTags: ["sales"],
     }),
     confirmSale: builder.mutation<One<Sale>, Id>({
-      query: (id) => ({ url: `sales/${id}/confirm`, method: "POST", body: {} }), invalidatesTags: ["sales", "inventoryBalances", "cashbooks", "cashbookTransactions"],
+      query: (id) => ({ url: `sales/${id}/confirm`, method: "POST", body: {} }), invalidatesTags: ["sales", "inventoryBalances", "farmAnimalViews", "farmNavigation", "cashbooks", "cashbookTransactions"],
     }),
     getSaleInvoice: builder.query<One<SaleInvoice>, Id>({
       query: (id) => `sales/${id}/invoice`, providesTags: ["sales"],
@@ -92,7 +93,7 @@ export const salesApiSlice = farmApi.injectEndpoints({
       query: ({ id, body }) => ({ url: `sales/${id}/receipts`, method: "POST", body }), invalidatesTags: ["sales", "cashbooks", "cashbookTransactions", "cashbookLedger", "cashbookReports"],
     }),
     cancelSale: builder.mutation<One<Sale>, { id: Id; reason: string }>({
-      query: ({ id, reason }) => ({ url: `sales/${id}/cancel`, method: "POST", body: { reason } }), invalidatesTags: ["sales", "inventoryBalances", "cashbooks", "cashbookTransactions", "cashbookLedger"],
+      query: ({ id, reason }) => ({ url: `sales/${id}/cancel`, method: "POST", body: { reason } }), invalidatesTags: ["sales", "inventoryBalances", "farmAnimalViews", "farmNavigation", "cashbooks", "cashbookTransactions", "cashbookLedger"],
     }),
     deleteSale: builder.mutation<{ message: string }, Id>({
       query: (id) => ({ url: `sales/${id}`, method: "DELETE" }), invalidatesTags: ["sales"],

@@ -88,6 +88,7 @@ export interface PurchaseReceiptLinePayload {
   rejection_reason?: string | null;
   target_inventory_id?: number;
   target_farm_information_id?: number;
+  target_pen_cage_pond_id?: number;
   target_location?: string;
   metadata?: Record<string, unknown>;
   supplier_batch_number?: string | null;
