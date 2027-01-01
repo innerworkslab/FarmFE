@@ -89,7 +89,7 @@ export const salesApiSlice = farmApi.injectEndpoints({
     getSaleInvoice: builder.query<One<SaleInvoice>, Id>({
       query: (id) => `sales/${id}/invoice`, providesTags: ["sales"],
     }),
-    applySaleReceipt: builder.mutation<One<Sale>, { id: Id; body: { amount: number | string; cashbook_id: number; cash_category_id: number; idempotency_key: string } }>({
+    applySaleReceipt: builder.mutation<One<Sale>, { id: Id; body: { amount: number | string; cashbook_id: number; cash_category_id?: number; idempotency_key: string } }>({
       query: ({ id, body }) => ({ url: `sales/${id}/receipts`, method: "POST", body }), invalidatesTags: ["sales", "cashbooks", "cashbookTransactions", "cashbookLedger", "cashbookReports"],
     }),
     cancelSale: builder.mutation<One<Sale>, { id: Id; reason: string }>({

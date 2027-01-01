@@ -215,6 +215,27 @@ const formatValue = (value: unknown) => {
   return String(value);
 };
 
+const ledgerQuantityDisplay = (item: Record<string, unknown>) => {
+  if (item.quantity_in !== undefined || item.quantity_out !== undefined) {
+    const quantityIn = Number(item.quantity_in ?? 0);
+    const quantityOut = Number(item.quantity_out ?? 0);
+    const netQuantity = quantityIn - quantityOut;
+
+    return {
+      value: `${netQuantity > 0 ? "+" : netQuantity < 0 ? "−" : ""}${Math.abs(netQuantity).toFixed(6)}`,
+      isOut: netQuantity < 0,
+    };
+  }
+
+  const quantity = Number(item.quantity);
+  return {
+    value: Number.isFinite(quantity)
+      ? `${quantity > 0 ? "+" : quantity < 0 ? "−" : ""}${Math.abs(quantity)}`
+      : formatValue(item.quantity),
+    isOut: quantity < 0,
+  };
+};
+
 const isNumericColumn = (key: string) =>
   /(^id$|_id$|quantity|amount|price|cost|balance|count|rate|factor|total|temperature)/i.test(key);
 
@@ -623,15 +644,20 @@ export default function InventoryPage() {
                     {getItemLabel(String(item.category || ""), item.item_id as number)}
                   </TableCell>
                   <TableCell className="px-5 py-3.5 text-right text-sm font-semibold tabular-nums">
-                    <span
-                      className={
-                        Number(item.quantity) >= 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-red-600 dark:text-red-400"
-                      }
-                    >
-                      {Number(item.quantity) > 0 ? `+${item.quantity}` : formatValue(item.quantity)}
-                    </span>
+                    {(() => {
+                      const quantity = ledgerQuantityDisplay(item);
+                      return (
+                        <span
+                          className={
+                            quantity.isOut
+                              ? "text-red-600 dark:text-red-400"
+                              : "text-emerald-600 dark:text-emerald-400"
+                          }
+                        >
+                          {quantity.value}
+                        </span>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell className="px-5 py-3.5 text-right text-sm font-semibold tabular-nums text-gray-900 dark:text-white">
                     {formatValue(item.balance_after)}
